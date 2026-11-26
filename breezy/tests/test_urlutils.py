@@ -729,6 +729,23 @@ class TestUrlToPath(TestCase):
                 urlutils.split_segment_parameters_decoded(url),
             )
 
+    def test_segment_parameters_non_utf8_bytes(self):
+        # Bytes that are not valid UTF-8 go in and come out as surrogate
+        # escapes.
+        for raw, escaped in [
+            (b"caf\xe9\xff", "caf%E9%FF"),
+            (b"\xc3\xa9\x80", "%C3%A9%80"),
+            (b"\xff", "%FF"),
+        ]:
+            value = raw.decode("utf-8", "surrogateescape")
+            url = urlutils.join_segment_parameters_encoded("/p", {"branch": value})
+            self.assertEqual("/p,branch=" + escaped, url)
+            base, parameters = urlutils.split_segment_parameters_decoded(url)
+            self.assertEqual("/p", base)
+            self.assertEqual(
+                raw, parameters["branch"].encode("utf-8", "surrogateescape")
+            )
+
     def test_win32_strip_local_trailing_slash(self):
         strip = urlutils._win32_strip_local_trailing_slash
         self.assertEqual("file://", strip("file://"))
