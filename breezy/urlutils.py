@@ -933,9 +933,7 @@ class URL:
                 try:
                     port = int(port)
                 except ValueError:
-                    raise InvalidURL(
-                        "invalid port number {} in url:\n{}".format(port, url)
-                    )
+                    raise InvalidURL(url, f"invalid port number {port}")
             else:
                 port = None
         if host != "" and host[0] == "[" and host[-1] == "]":  # IPv6

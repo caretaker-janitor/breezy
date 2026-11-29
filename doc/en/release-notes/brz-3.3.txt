@@ -374,6 +374,10 @@ brz 3.3.27
    ``--fixes lp:N`` arguments.  Works for ``--bugs`` as well.
    (#1191998, Jelmer Vernooĳ)
 
+ * An ``InvalidURL`` for a URL with a port that is not a number now
+   holds that URL as its path. The path held the whole message
+   instead. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
