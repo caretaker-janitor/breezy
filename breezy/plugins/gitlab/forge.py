@@ -20,7 +20,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from ... import bedding, controldir, errors, urlutils
 from ... import branch as _mod_branch
@@ -141,7 +141,7 @@ class MergeRequestConflict(Exception):
 
 
 class ProjectCreationTimeout(errors.BzrError):
-    _fmt = "Timeout (%(timeout)ds) while waiting for project %(project)s to be created."
+    _fmt = "Timeout (%(timeout)s) while waiting for project %(project)s to be created."
 
     def __init__(self, project, timeout):
         self.project = project
@@ -572,7 +572,9 @@ class GitLab(Forge):
         while project["import_status"] not in ("finished", "none"):
             mutter("import status is %s", project["import_status"])
             if time.time() > deadline:
-                raise ProjectCreationTimeout(project["path_with_namespace"], timeout)
+                raise ProjectCreationTimeout(
+                    project["path_with_namespace"], timedelta(seconds=timeout)
+                )
             time.sleep(interval)
             project = self._get_project(project["path_with_namespace"])
         return project

@@ -14,7 +14,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from breezy.errors import RedirectRequested, UnexpectedHttpStatus
 from breezy.forge import NoSuchProject
@@ -22,6 +22,7 @@ from breezy.plugins.gitlab.forge import (
     GitLab,
     NotGitLabUrl,
     NotMergeRequestUrl,
+    ProjectCreationTimeout,
     _https_url,
     get_credentials_by_url,
     parse_gitlab_merge_request_url,
@@ -172,6 +173,30 @@ class GetProjectTests(TestCase):
                 ("GET", "https://gitlab.example.com/api/v4/projects/foo%2Fnew"),
             ],
             transport.calls,
+        )
+
+
+class ForkProjectTests(TestCase):
+    def test_timeout(self):
+        started = b'{"path_with_namespace": "bot/bar", "import_status": "started"}'
+        transport = FakeTransport(
+            {
+                "https://gitlab.example.com/api/v4/projects/foo%2Fbar/fork": (
+                    FakeResponse(201, started)
+                ),
+                "https://gitlab.example.com/api/v4/projects/bot%2Fbar": (
+                    FakeResponse(200, started)
+                ),
+            }
+        )
+        gl = GitLab(transport, "token")
+        e = self.assertRaises(
+            ProjectCreationTimeout, gl.fork_project, "foo/bar", timeout=0, interval=0
+        )
+        self.assertEqual(timedelta(0), e.timeout)
+        self.assertEqual(
+            "Timeout (0:00:00) while waiting for project bot/bar to be created.",
+            str(e),
         )
 
 

@@ -374,6 +374,10 @@ brz 3.3.27
    ``--fixes lp:N`` arguments.  Works for ``--bugs`` as well.
    (#1191998, Jelmer Vernooĳ)
 
+ * gitlab: ``ProjectCreationTimeout`` from ``fork_project`` now holds its
+   timeout as a ``timedelta``, not a number of seconds.
+   (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
