@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * The HTTP errors for an unexpected status and for a multi-part response
+   part without a ``Content-Range`` now hold their headers as a list of
+   pairs, like the other HTTP errors. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
