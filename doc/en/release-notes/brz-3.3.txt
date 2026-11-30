@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * gitlab: ``GitLabConflict.reason`` is now always a ``str``, also when
+   GitLab sends the message of a 409 response as a list or a dict of
+   field errors, or leaves it out. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

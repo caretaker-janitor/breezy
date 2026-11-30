@@ -17,9 +17,10 @@
 from datetime import datetime
 
 from breezy.errors import RedirectRequested, UnexpectedHttpStatus
-from breezy.forge import NoSuchProject
+from breezy.forge import MergeProposalExists, NoSuchProject
 from breezy.plugins.gitlab.forge import (
     GitLab,
+    GitLabConflict,
     NotGitLabUrl,
     NotMergeRequestUrl,
     _https_url,
@@ -210,6 +211,61 @@ class UnexpectedStatusTests(TestCase):
         e = self.assertRaises(UnexpectedHttpStatus, gl._get_project, "foo/bar")
         self.assertEqual(url + "foo/bar", e.path)
         self.assertEqual(403, e.code)
+
+
+class ConflictTests(TestCase):
+    def _start_server(self, conflict_body):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                self.send_response(409)
+                self.send_header("Content-Length", str(len(conflict_body)))
+                self.end_headers()
+                self.wfile.write(conflict_body)
+
+            def do_GET(self):
+                mr = b'{"web_url": "https://gitlab.example.com/foo/bar/-/merge_requests/5"}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(mr)))
+                self.end_headers()
+                self.wfile.write(mr)
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        return GitLab(get_transport(server.get_url()), "token")
+
+    def test_reason(self):
+        for body, reason in [
+            (b'{"message": "Branch already exists"}', "Branch already exists"),
+            (
+                b'{"message": ["Branch already exists", "Protected"]}',
+                "Branch already exists\nProtected",
+            ),
+            (
+                b'{"message": {"name": ["has already been taken"]}}',
+                "name has already been taken",
+            ),
+            (b'{"error": "409 Conflict"}', '{"error": "409 Conflict"}'),
+            (b"Conflict", "Conflict"),
+        ]:
+            with self.subTest(body=body):
+                gl = self._start_server(body)
+                e = self.assertRaises(GitLabConflict, gl.fork_project, "foo/bar")
+                self.assertEqual(reason, e.reason)
+
+    def test_merge_request_exists(self):
+        gl = self._start_server(b"")
+        e = self.assertRaises(
+            MergeProposalExists,
+            gl._handle_merge_request_conflict,
+            "Another open merge request already exists for this source branch: !5",
+            "https://example.invalid/src",
+            "foo/bar",
+        )
+        self.assertEqual(
+            "https://gitlab.example.com/foo/bar/-/merge_requests/5",
+            e.existing_proposal.url,
+        )
 
 
 class HttpsUrlTests(TestCaseInTempDir):
