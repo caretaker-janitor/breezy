@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * When a file lock or git ref lock cannot be taken, ``LockContention.msg``
+   is now a ``str``, not the ``OSError`` or dulwich ``FileLocked``.
+   (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

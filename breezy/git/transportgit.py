@@ -432,7 +432,7 @@ class TransportRefsContainer(RefsContainer):
             try:
                 gf = TransportGitFile(transport, urlutils.quote_from_bytes(name), "wb")
             except FileLocked as e:
-                raise LockContention(name, e)
+                raise LockContention(name, str(e))
             else:
 
                 def unlock():

@@ -254,7 +254,7 @@ if have_fcntl:
                     self.unlock()
                 # we should be more precise about whats a locking
                 # error and whats a random-other error
-                raise errors.LockContention(self.filename, e)
+                raise errors.LockContention(self.filename, str(e))
 
         def unlock(self):
             _fcntl_WriteLock._open_locks.remove(self.filename)
@@ -287,7 +287,7 @@ if have_fcntl:
             except OSError as e:
                 # we should be more precise about whats a locking
                 # error and whats a random-other error
-                raise errors.LockContention(self.filename, e)
+                raise errors.LockContention(self.filename, str(e))
 
         def unlock(self):
             count = _fcntl_ReadLock._open_locks[self.filename]
@@ -352,7 +352,7 @@ if have_fcntl:
                 fcntl.lockf(new_f, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError as e:
                 # TODO: Raise a more specific error based on the type of error
-                raise errors.LockContention(self.filename, e)
+                raise errors.LockContention(self.filename, str(e))
             _fcntl_WriteLock._open_locks.add(self.filename)
 
             self.f = new_f
@@ -414,7 +414,7 @@ if have_ctypes_win32:
                 if e.args[0] == ERROR_ACCESS_DENIED:
                     raise errors.LockFailed(filename, e)
                 if e.args[0] == ERROR_SHARING_VIOLATION:
-                    raise errors.LockContention(filename, e)
+                    raise errors.LockContention(filename, str(e))
                 raise e
             fd = msvcrt.open_osfhandle(handle, cflags)
             self.f = os.fdopen(fd, pymode)
