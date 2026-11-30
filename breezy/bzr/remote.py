@@ -5051,7 +5051,7 @@ no_context_error_translators.register(
 no_context_error_translators.register(
     b"UnknownFormat",
     lambda err: errors.UnknownFormatError(
-        err.error_args[0].decode("ascii"), err.error_args[0].decode("ascii")
+        format=err.error_args[1], kind=err.error_args[0].decode("ascii")
     ),
 )
 no_context_error_translators.register(

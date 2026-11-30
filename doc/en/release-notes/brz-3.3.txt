@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * An ``UnknownFormatError`` from a smart server now holds the format
+   name as bytes, as it does for a local format. It held the decoded
+   kind as both its format and its kind. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
