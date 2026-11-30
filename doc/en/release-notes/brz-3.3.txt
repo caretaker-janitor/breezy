@@ -1121,6 +1121,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * Over ``bzr+http`` and ``bzr+https``, a path error such as a missing
+   parent directory, or a file write such as the backup in ``brz upgrade``,
+   no longer ends in an internal error. (#2194494, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
