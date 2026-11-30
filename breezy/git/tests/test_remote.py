@@ -459,6 +459,66 @@ class FetchFromRemoteTestBase:
             local_branch.tags.get_tag_dict(),
         )
 
+    def test_sprout_branch_and_tags_only(self):
+        wt = self.remote_real.get_worktree()
+        c1 = wt.commit(
+            message=b"message",
+            committer=b"committer <committer@example.com>",
+            author=b"author <author@example.com>",
+        )
+        c2 = wt.commit(
+            message=b"tagged",
+            committer=b"committer <committer@example.com>",
+            author=b"author <author@example.com>",
+            ref=b"refs/tags/tagged",
+        )
+        c3 = wt.commit(
+            message=b"other branch",
+            committer=b"committer <committer@example.com>",
+            author=b"author <author@example.com>",
+            ref=b"refs/heads/other",
+        )
+        remote = ControlDir.open(self.remote_url)
+        self.make_controldir("local", format=self._to_format)
+        local_branch = remote.sprout("local").open_branch()
+        self.assertEqual(
+            default_mapping.revision_id_foreign_to_bzr(c1), local_branch.last_revision()
+        )
+        self.assertEqual(
+            {"tagged": default_mapping.revision_id_foreign_to_bzr(c2)},
+            local_branch.tags.get_tag_dict(),
+        )
+        repo = local_branch.repository
+        self.assertFalse(
+            repo.has_revision(default_mapping.revision_id_foreign_to_bzr(c3))
+        )
+
+    def test_sprout_other_branch(self):
+        wt = self.remote_real.get_worktree()
+        c1 = wt.commit(
+            message=b"message",
+            committer=b"committer <committer@example.com>",
+            author=b"author <author@example.com>",
+        )
+        c2 = wt.commit(
+            message=b"other branch",
+            committer=b"committer <committer@example.com>",
+            author=b"author <author@example.com>",
+            ref=b"refs/heads/other",
+        )
+        remote = ControlDir.open(self.remote_url)
+        self.make_controldir("local", format=self._to_format)
+        local = remote.sprout("local", source_branch=remote.open_branch(name="other"))
+        local_branch = local.open_branch()
+        self.assertEqual(
+            default_mapping.revision_id_foreign_to_bzr(c2), local_branch.last_revision()
+        )
+        self.assertFalse(
+            local_branch.repository.has_revision(
+                default_mapping.revision_id_foreign_to_bzr(c1)
+            )
+        )
+
     def test_sprout_with_annotated_tag(self):
         c1 = self.remote_real.get_worktree().commit(
             message=b"message",

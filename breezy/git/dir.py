@@ -40,6 +40,7 @@ from ..transport import (
 )
 from .mapping import decode_git_path, encode_git_path
 from .push import GitPushResult
+from .refs import is_tag
 from .transportgit import OBJECTDIR, TransportObjectStore
 from .urls import git_url_to_bzr_url
 
@@ -185,7 +186,16 @@ class GitDir(ControlDir):
                 [revision_id], include_tags=True
             )
         else:
-            determine_wants = interrepo.determine_wants_all
+            # The sprout keeps only this branch and the tags, so fetch nothing else.
+            def determine_wants(refs, depth=None):
+                return interrepo.determine_wants_all(
+                    {
+                        name: sha
+                        for (name, sha) in refs.items()
+                        if name == source_branch.ref or is_tag(name)
+                    }
+                )
+
         interrepo.fetch_objects(
             determine_wants=determine_wants, mapping=source_branch.mapping
         )

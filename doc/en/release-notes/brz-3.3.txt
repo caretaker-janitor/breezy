@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * git: Branching a git branch without a revision fetches that branch
+   and the tags, not every ref of the source, such as other branches
+   and ``refs/pull/*``. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
