@@ -132,6 +132,26 @@ class RCPLocationTests(tests.TestCase):
             rcp_location_to_url("foo@example.com:/srv/git/bar", scheme="git+ssh"),
         )
 
+    def test_relative_path(self):
+        self.assertEqual(
+            "ssh://example.com/group/repo.git",
+            rcp_location_to_url("example.com:group/repo.git"),
+        )
+        self.assertEqual(
+            "git+ssh://git@example.com/group/repo.git",
+            rcp_location_to_url("git@example.com:group/repo.git", scheme="git+ssh"),
+        )
+        self.assertEqual(
+            "ssh://example.com/~/repo", rcp_location_to_url("example.com:~/repo")
+        )
+        self.assertEqual(
+            "ssh://example.com/a%20b", rcp_location_to_url("example.com:a b")
+        )
+        self.assertEqual(
+            "ssh://git@example.com/group/repo.git",
+            location_to_url("git@example.com:group/repo.git"),
+        )
+
     def test_invalid(self):
         self.assertRaises(ValueError, rcp_location_to_url, "http://srv/git/bar")
         self.assertRaises(ValueError, rcp_location_to_url, "git/bar")

@@ -66,11 +66,17 @@ pub fn rcp_location_to_url(location: &str, scheme: &str) -> Result<url::Url, Err
     } else {
         "".to_string()
     };
+    let separator = if path.is_empty() || path.starts_with('/') {
+        ""
+    } else {
+        "/"
+    };
     Url::parse(&format!(
-        "{}://{}{}{}",
+        "{}://{}{}{}{}",
         scheme,
         quoted_user,
         utf8_percent_encode(host.as_str(), CONTROLS),
+        separator,
         utf8_percent_encode(path.as_str(), CONTROLS)
     ))
     .map_err(|e| Error(format!("Invalid URL: {}", e)))

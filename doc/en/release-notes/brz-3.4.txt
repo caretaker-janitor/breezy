@@ -150,6 +150,10 @@ Bug Fixes
    fails with a transport error, such as one that cannot be reached,
    and exit with 1. Other errors still stop the command. (Zainab Mehmut)
 
+ * An rcp-style location such as ``git@example.com:group/repo.git`` is
+   turned into ``ssh://git@example.com/group/repo.git`` again, as in 3.3,
+   with the slash after the host. (Zainab Mehmut)
+
 Documentation
 *************
 
