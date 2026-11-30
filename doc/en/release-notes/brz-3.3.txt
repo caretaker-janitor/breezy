@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * Over ``bzr+http`` and ``bzr+https``, a server error about a path, such
+   as ``NoSuchFile``, is now raised instead of ``AttributeError``.
+   (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

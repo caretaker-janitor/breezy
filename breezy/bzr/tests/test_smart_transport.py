@@ -4413,7 +4413,7 @@ class RemoteHTTPTransportTestCase(tests.TestCase):
         base_transport = remote.RemoteHTTPTransport("bzr+http://host/path")
         new_transport = base_transport.clone("child_dir")
         self.assertEqual(base_transport._http_transport, new_transport._http_transport)
-        self.assertEqual("child_dir/foo", new_transport._remote_path("foo"))
+        self.assertEqual(b"child_dir/foo", new_transport._remote_path("foo"))
         self.assertEqual(
             b"child_dir/",
             new_transport._client.remote_path_from_transport(new_transport),
@@ -4423,7 +4423,7 @@ class RemoteHTTPTransportTestCase(tests.TestCase):
         # If the transport's base isn't normalised, the _remote_path should
         # still be calculated correctly.
         base_transport = remote.RemoteHTTPTransport("bzr+http://host/%7Ea/b")
-        self.assertEqual("c", base_transport._remote_path("c"))
+        self.assertEqual(b"c", base_transport._remote_path("c"))
 
     def test_clone_unnormal_base(self):
         # If the transport's base isn't normalised, cloned transports should

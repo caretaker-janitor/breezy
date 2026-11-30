@@ -582,7 +582,7 @@ class RemoteHTTPTransport(RemoteTransport):
         http_base = urlutils.normalize_url(self.get_smart_medium().base)
         url = urlutils.join(self.base[len("bzr+") :], relpath)
         url = urlutils.normalize_url(url)
-        return urlutils.relative_url(http_base, url)
+        return urlutils.relative_url(http_base, url).encode("utf-8")
 
     def clone(self, relative_url):
         """Make a new RemoteHTTPTransport related to me.
