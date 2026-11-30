@@ -500,7 +500,7 @@ class GitBranch(ForeignBranch):
 
         :return: Branch nick
         """
-        if getattr(self.repository, "_git", None):
+        if self.name is not None and getattr(self.repository, "_git", None):
             cs = self.repository._git.get_config_stack()
             try:
                 return cs.get((b"branch", self.name.encode("utf-8")), b"nick").decode(
@@ -565,6 +565,8 @@ class GitBranch(ForeignBranch):
 
         The exact behaviour is documented in the git-config(1) manpage.
         """
+        if self.name is None:
+            return b"origin"
         try:
             return cs.get((b"branch", self.name.encode("utf-8")), b"pushRemote")
         except KeyError:
@@ -577,6 +579,8 @@ class GitBranch(ForeignBranch):
                     return b"origin"
 
     def _get_origin(self, cs):
+        if self.name is None:
+            return b"origin"
         try:
             return cs.get((b"branch", self.name.encode("utf-8")), b"remote")
         except KeyError:

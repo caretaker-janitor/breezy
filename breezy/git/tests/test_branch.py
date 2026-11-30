@@ -46,6 +46,34 @@ class TestGitBranch(tests.TestCaseInTempDir):
         b = d.create_branch()
         self.assertEqual(b.ref, b"refs/remotes/origin/unstable")
 
+    def test_open_by_tag_ref(self):
+        r = GitRepo.init(".")
+        self.addCleanup(r.close)
+        bb = tests.GitBranchBuilder()
+        bb.set_file("foobar", b"foo\n", False)
+        mark = bb.commit(b"Somebody <somebody@someorg.org>", b"mymsg")
+        gitsha = bb.finish()[mark]
+        r.refs[b"refs/tags/v1"] = gitsha
+        c = r.get_config()
+        c.set((b"remote", b"origin"), b"url", b"https://example.com/repo.git")
+        c.write_to_path()
+        url = "{},ref={}".format(
+            urlutils.local_path_to_url(self.test_dir),
+            urlutils.quote("refs/tags/v1", safe=""),
+        )
+        b = Branch.open(url)
+        self.assertEqual(b"refs/tags/v1", b.ref)
+        self.assertIs(None, b.name)
+        self.assertEqual("HEAD", b.nick)
+        self.assertEqual(
+            "https://example.com/repo.git",
+            urlutils.strip_segment_parameters(b.get_parent()),
+        )
+        self.assertEqual(
+            "https://example.com/repo.git,ref=refs%2Ftags%2Fv1",
+            b.get_push_location(),
+        )
+
     def test_open_existing(self):
         GitRepo.init(".")
         d = ControlDir.open(".")

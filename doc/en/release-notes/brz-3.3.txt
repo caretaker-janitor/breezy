@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * git: A branch that is not under ``refs/heads/``, such as a tag, now
+   has a nick and a parent and can be branched, instead of raising
+   ``AttributeError``. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
