@@ -237,6 +237,11 @@ brz 3.3.26
    underlying ``DuplicateError`` as an uncaught exception.
    (#891547, Jelmer Vernooĳ)
 
+ * sftp: ``readv`` closes the remote file as soon as it has returned the
+   last range, instead of leaving it to paramiko's ``__del__``. That close
+   could run from the garbage collector in a thread holding the
+   ``SFTPClient`` lock and hang for good. (Zainab Mehmut)
+
 brz 3.3.25
 ##########
 

@@ -405,13 +405,14 @@ class ReadvFile:
 
     def __init__(self, data):
         self._data = data
+        self.closed = False
 
     def readv(self, requests):
         for start, length in requests:
             yield self._data[start : start + length]
 
     def close(self):
-        pass
+        self.closed = True
 
 
 def _null_report_activity(*a, **k):
@@ -467,6 +468,38 @@ class Test_SFTPReadvHelper(tests.TestCase):
             data,
             [(0, 1), (10, 1), (4, 3), (1, 3)],
         )
+
+    def checkClosedAfterLastRange(self, offsets):
+        self.requireFeature(features.paramiko)
+        helper = _mod_sftp._SFTPReadvHelper(
+            offsets, "artificial_test", _null_report_activity
+        )
+        data_f = ReadvFile(b"abcdefghijklmnopqrstuvwxyz")
+        result = helper.request_and_yield_offsets(data_f)
+        for _ in offsets:
+            next(result)
+        # The caller does not ask past the last range, as pack and index
+        # readers do not, yet the file must be closed and not left to the
+        # garbage collector.
+        self.assertTrue(data_f.closed)
+
+    def test_closes_file_after_last_range(self):
+        self.checkClosedAfterLastRange([(0, 1), (5, 1), (10, 3)])
+        self.checkClosedAfterLastRange([(0, 1), (1, 1), (10, 3)])
+        self.checkClosedAfterLastRange([(0, 1), (10, 1), (4, 3), (1, 3)])
+
+    def test_keeps_file_open_until_last_range(self):
+        self.requireFeature(features.paramiko)
+        helper = _mod_sftp._SFTPReadvHelper(
+            [(0, 1), (5, 1), (10, 3)], "artificial_test", _null_report_activity
+        )
+        data_f = ReadvFile(b"abcdefghijklmnopqrstuvwxyz")
+        result = helper.request_and_yield_offsets(data_f)
+        self.assertEqual((0, b"a"), next(result))
+        self.assertEqual((5, b"f"), next(result))
+        self.assertFalse(data_f.closed)
+        self.assertEqual((10, b"klm"), next(result))
+        self.assertTrue(data_f.closed)
 
 
 class TestUsesAuthConfig(TestCaseWithSFTPServer):

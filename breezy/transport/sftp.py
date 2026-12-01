@@ -168,6 +168,7 @@ class _SFTPReadvHelper:
         requests = self._get_requests()
         offset_iter = iter(self.original_offsets)
         cur_offset, cur_size = next(offset_iter)
+        remaining = len(self.original_offsets)
         # paramiko .readv() yields strings that are in the order of the requests
         # So we track the current request to know where the next data is
         # being returned from.
@@ -238,6 +239,13 @@ class _SFTPReadvHelper:
                     buffered_offset += cur_size
                     # Move the start-of-buffer pointer
                     input_start += cur_size
+                    remaining -= 1
+                    if not remaining:
+                        # This is the last range, so we are done with the
+                        # file. Close it now: left to paramiko's __del__, the
+                        # close can run from the garbage collector in a thread
+                        # that holds the SFTPClient lock, and hang there.
+                        fp.close()
                     # Yield the requested data
                     yield cur_offset, cur_data
                     try:
