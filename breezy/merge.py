@@ -14,6 +14,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
 
+import collections
 import contextlib
 import tempfile
 
@@ -1024,7 +1025,7 @@ class Merge3Merger:
             )
 
         changes = list(iterator)
-        this_paths = self._find_this_paths(changes)
+        this_paths = self._find_this_paths(changes, all_inventory_trees)
 
         for change, this_path in zip(changes, this_paths, strict=True):
             base_path, other_path = change.path
@@ -1071,7 +1072,7 @@ class Merge3Merger:
                 change.copied,
             )
 
-    def _find_this_paths(self, changes):
+    def _find_this_paths(self, changes, all_inventory_trees):
         """Find the path in THIS for each of a list of changes.
 
         Looks up all paths at once, since a single lookup can require a
@@ -1084,10 +1085,27 @@ class Merge3Merger:
             from_base = _mod_tree.find_previous_paths(
                 self.base_tree, self.this_tree, in_base
             )
+            if not all_inventory_trees:
+                # Copy detection can match several BASE paths to one path
+                # in THIS, which only belongs to the BASE path of that name.
+                counts = collections.Counter(from_base.values())
+                from_base = {
+                    base_path: this_path
+                    if this_path == base_path or counts[this_path] == 1
+                    else None
+                    for base_path, this_path in from_base.items()
+                }
         if in_other:
             from_other = _mod_tree.find_previous_paths(
                 self.other_tree, self.this_tree, in_other
             )
+            if not all_inventory_trees:
+                # A file added in OTHER can only be the file at the same
+                # path in THIS, not one rename or copy detection matched.
+                from_other = {
+                    other_path: this_path if this_path == other_path else None
+                    for other_path, this_path in from_other.items()
+                }
         return [
             from_base[c.path[0]] if c.path[0] is not None else from_other[c.path[1]]
             for c in changes

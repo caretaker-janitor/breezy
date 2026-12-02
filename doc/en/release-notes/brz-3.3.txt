@@ -1130,6 +1130,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * git: Merging no longer fails with ``DuplicateKey`` or
+   ``MalformedTransform``, or renames a file the other branch did not
+   touch, when files look alike. (#2193389, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

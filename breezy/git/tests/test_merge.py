@@ -217,20 +217,36 @@ class GitAddDeleteMergeTests(GitMergeTestBase):
     """Add/delete scenarios that exercise paths absent on one side."""
 
     def test_add_in_other_only(self):
-        """OTHER adds a new file; THIS leaves alone — file lands cleanly."""
+        """OTHER adds new files and THIS edits another file: they land cleanly.
+
+        The new files look like THIS's a.txt, so git's copy detection
+        between THIS and OTHER reports them as copies of a.txt.
+        """
         wt = self._make_local([("a.txt", b"keep\n")])
         base_rev = wt.last_revision()
 
+        self.build_tree_contents([("local/a.txt", LONG_CONTENT)])
+        wt.commit("modify")
+
         def mutate(other_wt):
-            self.build_tree_contents([("other/new.txt", b"brand new\n")])
-            other_wt.add(["new.txt"])
+            self.build_tree_contents(
+                [
+                    ("other/new.txt", LONG_CONTENT + b"new\n"),
+                    ("other/new2.txt", LONG_CONTENT + b"new2\n"),
+                ]
+            )
+            other_wt.add(["new.txt", "new2.txt"])
 
         other_tree, _ = self._fork_other(wt, base_rev, mutate)
         merger = self._merge(wt, base_rev, other_tree)
 
         self.assertEqual([], list(merger.cooked_conflicts))
+        with open(wt.abspath("a.txt"), "rb") as f:
+            self.assertEqual(LONG_CONTENT, f.read())
         with open(wt.abspath("new.txt"), "rb") as f:
-            self.assertEqual(b"brand new\n", f.read())
+            self.assertEqual(LONG_CONTENT + b"new\n", f.read())
+        with open(wt.abspath("new2.txt"), "rb") as f:
+            self.assertEqual(LONG_CONTENT + b"new2\n", f.read())
 
     def test_add_in_this_only(self):
         """THIS adds a new file; OTHER unrelated change — both land."""
@@ -269,23 +285,64 @@ class GitAddDeleteMergeTests(GitMergeTestBase):
         self.assertTrue(os.path.exists(wt.abspath("a.txt")))
 
     def test_delete_in_other_modified_in_this(self):
-        """OTHER deletes; THIS modifies — content conflict."""
+        """OTHER deletes a.txt and adds b.txt, THIS modifies a.txt: a conflict.
+
+        THIS's a.txt now looks like b.txt, so git's rename detection
+        between THIS and OTHER reports a rename of a.txt to b.txt.
+        """
         wt = self._make_local([("a.txt", b"original\n")])
         base_rev = wt.last_revision()
 
-        self.build_tree_contents([("local/a.txt", b"modified\n")])
+        self.build_tree_contents([("local/a.txt", LONG_CONTENT)])
         wt.commit("modify")
 
         def mutate(other_wt):
             other_wt.remove(["a.txt"], keep_files=False)
+            self.build_tree_contents([("other/b.txt", LONG_CONTENT + b"b\n")])
+            other_wt.add(["b.txt"])
 
         other_tree, _ = self._fork_other(wt, base_rev, mutate)
         merger = self._merge(wt, base_rev, other_tree)
 
-        # A conflict is expected; the test pins that the merge
-        # completes rather than crashing, and that something was
-        # reported.
-        self.assertNotEqual([], list(merger.cooked_conflicts))
+        self.assertEqual(
+            ["Contents conflict in a.txt"],
+            [c.describe() for c in merger.cooked_conflicts],
+        )
+        with open(wt.abspath("b.txt"), "rb") as f:
+            self.assertEqual(LONG_CONTENT + b"b\n", f.read())
+
+    def test_delete_in_this_modified_in_other(self):
+        """THIS deletes a2.txt and OTHER modifies it: a content conflict.
+
+        a2.txt looks like a.txt, which both sides modify, so git's copy
+        detection between THIS and BASE reports a2.txt as a copy of a.txt.
+        """
+        wt = self._make_local(
+            [("a.txt", LONG_CONTENT), ("a2.txt", LONG_CONTENT + b"a2\n")]
+        )
+        base_rev = wt.last_revision()
+
+        self.build_tree_contents([("local/a.txt", b"this\n" + LONG_CONTENT)])
+        wt.remove(["a2.txt"], keep_files=False)
+        wt.commit("modify a.txt, delete a2.txt")
+
+        def mutate(other_wt):
+            self.build_tree_contents(
+                [
+                    ("other/a.txt", LONG_CONTENT + b"other\n"),
+                    ("other/a2.txt", LONG_CONTENT + b"a2\nother\n"),
+                ]
+            )
+
+        other_tree, _ = self._fork_other(wt, base_rev, mutate)
+        merger = self._merge(wt, base_rev, other_tree)
+
+        self.assertEqual(
+            ["Contents conflict in a2.txt"],
+            [c.describe() for c in merger.cooked_conflicts],
+        )
+        with open(wt.abspath("a.txt"), "rb") as f:
+            self.assertEqual(b"this\n" + LONG_CONTENT + b"other\n", f.read())
 
 
 class GitSubdirMergeTests(GitMergeTestBase):
