@@ -36,6 +36,23 @@ class GitTransformTests(TestCaseWithTransport):
         tt.apply()
         self.assertEqual({"name1", "name2"}, set(os.listdir("dir")))
 
+    def test_directory_exists_in_tree(self):
+        tree = self.make_branch_and_tree(".", format="git")
+        self.build_tree(["src/", "src/dir/", "src/dir/name1"])
+        tree.add(["src", "src/dir", "src/dir/name1"])
+        tree.commit("start")
+        tt = tree.transform()
+        dir2 = tt.new_directory("dir", tt.root)
+        tt.new_file("name2", dir2, [b"content2"])
+        dir1 = tt.trans_id_tree_path("src/dir")
+        tt.adjust_path("dir", tt.root, dir1)
+        raw_conflicts = resolve_conflicts(tt, None, lambda t, c: conflict_pass(t, c))
+        conflicts = tt.cook_conflicts(raw_conflicts)
+        self.assertEqual([], list(conflicts))
+        tt.apply()
+        self.assertEqual({"name1", "name2"}, set(os.listdir("dir")))
+        self.assertFalse(os.path.exists("src/dir"))
+
     def test_revert_does_not_remove(self):
         tree = self.make_branch_and_tree(".", format="git")
         tt = tree.transform()

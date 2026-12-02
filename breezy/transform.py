@@ -956,6 +956,9 @@ def resolve_duplicate(tt, path_tree, c_type, last_trans_id, trans_id, name):
         and tt.final_kind(trans_id) == "directory"
         and tt.final_kind(last_trans_id) == "directory"
     ):
+        # Only a new directory can be cancelled, so keep the one in the tree.
+        if tt.tree_kind(existing_file) is not None:
+            existing_file, new_file = new_file, existing_file
         _reparent_transform_children(tt, existing_file, new_file)
         tt.delete_contents(existing_file)
         tt.unversion_file(existing_file)

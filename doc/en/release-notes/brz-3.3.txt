@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * git: Merging into a git working tree no longer fails with ``KeyError``
+   when the merge puts a new directory at the path of an existing one.
+   The two are now merged. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
