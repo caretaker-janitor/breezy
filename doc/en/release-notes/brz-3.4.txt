@@ -102,6 +102,9 @@ Bug Fixes
    directory that does not exist, commands show their messages again and
    no longer end with ``TypeError`` and exit code 3. (Zainab Mehmut)
 
+ * The time in front of each ``brz.log`` line, the seconds since logging
+   started, is no longer about twice the real time. (Zainab Mehmut)
+
  * github: Pull requests found by searching, as with
    ``brz my-merge-proposals``, no longer fail with ``TypeError`` when
    their keys, values or items are listed after the full pull request

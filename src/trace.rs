@@ -216,7 +216,7 @@ impl<F: Write> BreezyTraceLogger<F> {
         writeln!(
             file,
             "{:.3}  {msg}",
-            elapsed.num_seconds() as f64 + elapsed.num_microseconds().unwrap() as f64 / 1_000_000.0
+            elapsed.num_microseconds().unwrap() as f64 / 1_000_000.0
         )
         .expect("failed to write to trace file");
 
@@ -335,5 +335,23 @@ pub fn debug_memory_proc(message: &str, short: bool) {
 pub fn debug_memory_proc(message: &str, _short: bool) {
     if !message.is_empty() {
         info!("{}", message);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mutter_prints_seconds_since_start() {
+        let mut logger = BreezyTraceLogger::new(Vec::new(), true);
+        // As if the logger had been created 10.5 seconds ago.
+        logger.start_time -= chrono::Duration::milliseconds(10_500);
+        logger.mutter("hello");
+        let out = String::from_utf8(logger.file.into_inner().unwrap()).unwrap();
+        let (elapsed, msg) = out.trim_end().split_once("  ").unwrap();
+        assert_eq!("hello", msg);
+        let elapsed: f64 = elapsed.parse().unwrap();
+        assert!((10.5..11.5).contains(&elapsed), "{out:?}");
     }
 }
