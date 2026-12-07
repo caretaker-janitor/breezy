@@ -1000,16 +1000,27 @@ class Merge3Merger:
                 )
             )
 
-        for change in iterator:
+        # Each find_previous_path call compares whole trees on git, so batch them.
+        changes = list(iterator)
+        base_paths = [c.path[0] for c in changes if c.path[0] is not None]
+        added_paths = [c.path[1] for c in changes if c.path[0] is None]
+        this_paths_from_base = (
+            _mod_tree.find_previous_paths(self.base_tree, self.this_tree, base_paths)
+            if base_paths
+            else {}
+        )
+        this_paths_from_other = (
+            _mod_tree.find_previous_paths(self.other_tree, self.this_tree, added_paths)
+            if added_paths
+            else {}
+        )
+
+        for change in changes:
             base_path, other_path = change.path
             if base_path is not None:
-                this_path = _mod_tree.find_previous_path(
-                    self.base_tree, self.this_tree, base_path
-                )
+                this_path = this_paths_from_base[base_path]
             else:
-                this_path = _mod_tree.find_previous_path(
-                    self.other_tree, self.this_tree, other_path
-                )
+                this_path = this_paths_from_other[other_path]
             paths3 = change.path + (this_path,)
 
             if all_inventory_trees:

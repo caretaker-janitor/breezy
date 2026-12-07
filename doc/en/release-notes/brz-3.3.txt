@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * git: A merge into a git working tree no longer compares the whole
+   trees once for every changed file, which made merges with thousands
+   of changed files take hours. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
