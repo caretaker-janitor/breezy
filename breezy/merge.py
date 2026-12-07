@@ -950,6 +950,7 @@ class Merge3Merger:
         self.other_branch = other_branch
         self._raw_conflicts = []
         self.cooked_conflicts = []
+        self._filter_tree_paths = {}
         self.reprocess = reprocess
         self.show_base = show_base
         self._lca_trees = lca_trees
@@ -1002,6 +1003,14 @@ class Merge3Merger:
         else:
             entries = list(self._entries_lca())
             resolver = self._lca_multi_way
+        # Each find_previous_path call compares whole trees on git, so batch them.
+        other_paths = [
+            paths3[1] for _, _, paths3, *_ in entries if paths3[1] is not None
+        ]
+        if other_paths and self.this_tree.supports_content_filtering():
+            self._filter_tree_paths = _mod_tree.find_previous_paths(
+                self.other_tree, self.working_tree, other_paths
+            )
         # Prepare merge hooks
         factories = Merger.hooks["merge_file_content"] if self.run_hooks else []
         # One hook for each registered one plus our default merger
@@ -1871,9 +1880,12 @@ class Merge3Merger:
             # That fails though when OTHER is adding a file, so
             # we fall back to the other tree to find the path if
             # it doesn't exist locally.
-            filter_path = _mod_tree.find_previous_path(
-                self.other_tree, self.working_tree, path
-            )
+            try:
+                filter_path = self._filter_tree_paths[path]
+            except KeyError:
+                filter_path = _mod_tree.find_previous_path(
+                    self.other_tree, self.working_tree, path
+                )
             if filter_path is None:
                 filter_path = path
             return filter_path

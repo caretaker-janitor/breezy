@@ -96,6 +96,10 @@ Improvements
    credentials, as with GitLab, instead of reporting an unsupported forge.
    The host is recognised by asking its API for the version. (Zainab Mehmut)
 
+ * git: A merge into a git working tree no longer compares the whole
+   trees for every file it takes from the other branch, which made merges
+   with thousands of changed files take hours. (Zainab Mehmut)
+
 Bug Fixes
 *********
 
