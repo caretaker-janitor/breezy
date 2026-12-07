@@ -216,7 +216,7 @@ impl<F: Write> BreezyTraceLogger<F> {
         writeln!(
             file,
             "{:.3}  {msg}",
-            elapsed.num_seconds() as f64 + elapsed.num_microseconds().unwrap() as f64 / 1_000_000.0
+            elapsed.num_microseconds().unwrap() as f64 / 1_000_000.0
         )
         .expect("failed to write to trace file");
 

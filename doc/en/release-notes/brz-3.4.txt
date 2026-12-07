@@ -150,6 +150,9 @@ Bug Fixes
    fails with a transport error, such as one that cannot be reached,
    and exit with 1. Other errors still stop the command. (Zainab Mehmut)
 
+ * The time in front of each ``brz.log`` line, the seconds since logging
+   started, is no longer about twice the real time. (Zainab Mehmut)
+
 Documentation
 *************
 
