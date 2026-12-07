@@ -174,6 +174,24 @@ class GetProjectTests(TestCase):
             transport.calls,
         )
 
+    def test_missing_redirected_to_sign_in(self):
+        class RequestHandler(http_server.TestingHTTPRequestHandler):
+            def do_GET(self):
+                if self.path != "/foo/bar":
+                    self.send_error(404)
+                    return
+                self.send_response(302)
+                self.send_header("Location", "/users/sign_in")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        server = http_server.HttpServer(RequestHandler)
+        self.start_server(server)
+        gl = GitLab(get_transport(server.get_url()), "token")
+        e = self.assertRaises(NoSuchProject, gl._get_project, "foo/bar")
+        self.assertEqual("foo/bar", e.project)
+        self.assertEqual("Project does not exist: foo/bar.", str(e))
+
 
 class DeleteProjectTests(TestCase):
     def test_missing_numeric_id(self):

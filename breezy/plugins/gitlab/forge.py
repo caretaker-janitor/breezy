@@ -500,7 +500,11 @@ class GitLab(Forge):
             if not _redirect_checked and not project_name.isdigit():
                 redirected = self._find_correct_project_name(project_name)
                 if redirected is not None:
-                    return self._get_project(redirected, _redirect_checked=True)
+                    try:
+                        return self._get_project(redirected, _redirect_checked=True)
+                    except NoSuchProject:
+                        # The web page of a missing project redirects to the sign-in page.
+                        pass
             raise NoSuchProject(project_name)
         if response.status == 200:
             return json.loads(response.data)

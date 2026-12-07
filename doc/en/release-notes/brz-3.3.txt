@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * gitlab: ``NoSuchProject`` names the project that was asked for, not
+   ``users/sign_in``, when GitLab redirects the web page of a missing
+   project to its sign-in page. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
