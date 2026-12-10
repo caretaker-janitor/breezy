@@ -317,10 +317,9 @@ class PathError(BzrError):
     def __init__(self, path: str, extra: str | None = None) -> None:
         BzrError.__init__(self)
         self.path = path
-        if extra:
-            self.extra = ": " + str(extra)
-        else:
-            self.extra = ""
+        # The detail alone. extra adds the ": " for the message.
+        self.reason = str(extra) if extra else None
+        self.extra = "" if self.reason is None else ": " + self.reason
 
 
 class RenameFailedFilesExist(BzrError):
@@ -433,10 +432,8 @@ class PathNotChild(PathError):
         BzrError.__init__(self)
         self.path = path
         self.base = base
-        if extra:
-            self.extra = ": " + str(extra)
-        else:
-            self.extra = ""
+        self.reason = str(extra) if extra else None
+        self.extra = "" if self.reason is None else ": " + self.reason
 
 
 class InvalidNormalization(PathError):

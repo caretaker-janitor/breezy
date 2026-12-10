@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * ``PathError`` and ``PathNotChild`` keep the detail alone in
+   ``reason``, or ``None`` when there is none, as dromedary does.
+   ``extra`` is unchanged. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

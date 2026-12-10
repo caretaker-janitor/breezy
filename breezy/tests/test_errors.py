@@ -324,6 +324,24 @@ class TestErrors(tests.TestCase):
         self.assertEqual(
             "Invalid URL join request: Reason: 'base path' + ('args',)", str(e)
         )
+        self.assertEqual("Reason", e.reason)
+
+    def test_path_error_reason(self):
+        e = errors.PermissionDenied("/a", extra=OSError(13, "Permission denied"))
+        self.assertEqual(
+            (
+                'Permission denied: "/a": [Errno 13] Permission denied',
+                "[Errno 13] Permission denied",
+            ),
+            (str(e), e.reason),
+        )
+        e = errors.PermissionDenied("/a")
+        self.assertEqual(('Permission denied: "/a"', None), (str(e), e.reason))
+        e = errors.PathNotChild("/b", "/a", extra="outside")
+        self.assertEqual(
+            ('Path "/b" is not a child of path "/a": outside', "outside"),
+            (str(e), e.reason),
+        )
 
     def test_unable_encode_path(self):
         err = errors.UnableEncodePath("foo", "executable")
