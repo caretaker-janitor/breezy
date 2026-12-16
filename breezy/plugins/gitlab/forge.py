@@ -1125,7 +1125,7 @@ class GitLabMergeProposal(MergeProposal):
         if response.status == 404:
             raise transport_errors.NoSuchFile(path)
         if response.status != 200:
-            _unexpected_status(api_path, response)
+            _unexpected_status(self.gl._api_url(api_path), response)
         return response.data
 
     def _api_path(self, suffix):
@@ -1466,7 +1466,7 @@ class GitLab(Forge):
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
         if response.status not in (200, 201, 204):
-            _unexpected_status(path, response)
+            _unexpected_status(self._api_url(path), response)
         if not response.data:
             return None
         try:
@@ -1816,7 +1816,7 @@ class GitLab(Forge):
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
         if response.status != 200:
-            _unexpected_status(path, response)
+            _unexpected_status(self._api_url(path), response)
         return json.loads(response.data)
 
     def _list_merge_requests(self, author=None, project=None, state=None):
@@ -2496,7 +2496,7 @@ class GitLab(Forge):
         if response.status == 403:
             raise transport_errors.PermissionDenied(response.text)
         if response.status != 200:
-            _unexpected_status(path, response)
+            _unexpected_status(self._api_url(path), response)
         return json.loads(response.data)
 
     def iter_my_reviewed_proposals(self, status="open"):

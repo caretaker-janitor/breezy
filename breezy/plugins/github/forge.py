@@ -729,7 +729,7 @@ mutation (
         response = self._gh._api_request("DELETE", path)
         if response.status != 204:
             raise UnexpectedHttpStatus(
-                path, response.status, headers=response.getheaders()
+                self._gh._api_url(path), response.status, headers=response.getheaders()
             )
 
     def get_author(self):
@@ -928,7 +928,9 @@ mutation (
             raise NoSuchFile(path)
         if response.status != 200:
             raise UnexpectedHttpStatus(
-                api_path, response.status, headers=response.getheaders()
+                self._gh._api_url(api_path),
+                response.status,
+                headers=response.getheaders(),
             )
         return response.data
 
