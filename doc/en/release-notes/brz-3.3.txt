@@ -379,6 +379,10 @@ brz 3.3.27
    current working directory.  Same applies to ``brz push -d DIR``.
    (#811121, Jelmer Vernooĳ)
 
+ * git: ``is_ignored`` returns the pattern from a ``.gitignore`` file
+   as a ``str``, as on 3.4. ``brz ignored`` in a git tree showed such
+   patterns as ``b'*.zzz'``. (Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
