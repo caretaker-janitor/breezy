@@ -758,8 +758,8 @@ class Gitea(Forge):
         ) = parse_gitea_branch_url(target_branch)
         if source_host != target_host:
             raise DifferentGiteaInstances(source_host, target_host)
-        state = "all" if status == "all" else "open"
-        for pr in self._list_pulls(target_full_name, state):
+        state = {"open": "open", "merged": "closed", "closed": "closed", "all": "all"}
+        for pr in self._list_pulls(target_full_name, state[status]):
             head_repo = pr["head"]["repo"]
             if (
                 head_repo is None
