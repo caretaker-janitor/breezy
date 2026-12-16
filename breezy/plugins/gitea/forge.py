@@ -403,6 +403,16 @@ class GiteaMergeProposal(MergeProposal):
             return None
         return parse_timestring(merged_at)
 
+    def is_work_in_progress(self):
+        """Check whether the pull request is a draft.
+
+        Gitea versions before 1.22 do not provide the ``draft`` field.
+        """
+        try:
+            return self._pr["draft"]
+        except KeyError as e:
+            raise NotImplementedError(self.is_work_in_progress) from e
+
     def get_created_at(self):
         """Return when the pull request was created."""
         return parse_timestring(self._pr["created_at"])

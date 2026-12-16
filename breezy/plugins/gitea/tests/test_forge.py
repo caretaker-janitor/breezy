@@ -381,7 +381,19 @@ class GetAuthorTests(TestCase):
         self.assertIsNone(mp.get_author())
 
 
-class TimestampTests(TestCase):
+class MetadataTests(TestCase):
+    def test_draft(self):
+        mp = GiteaMergeProposal(None, {"draft": True})
+        self.assertTrue(mp.is_work_in_progress())
+
+    def test_not_draft(self):
+        mp = GiteaMergeProposal(None, {"draft": False})
+        self.assertFalse(mp.is_work_in_progress())
+
+    def test_no_draft_field(self):
+        mp = GiteaMergeProposal(None, {})
+        self.assertRaises(NotImplementedError, mp.is_work_in_progress)
+
     def test_timestamps(self):
         mp = GiteaMergeProposal(
             None,

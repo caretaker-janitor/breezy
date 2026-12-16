@@ -96,6 +96,9 @@ Improvements
    credentials, as with GitLab, instead of reporting an unsupported forge.
    The host is recognised by asking its API for the version. (Zainab Mehmut)
 
+ * gitea: Merge proposals now implement ``is_work_in_progress``, using the
+   ``draft`` field of Gitea 1.22 and later. (Zainab Mehmut)
+
 Bug Fixes
 *********
 
