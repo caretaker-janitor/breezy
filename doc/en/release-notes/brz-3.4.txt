@@ -82,6 +82,10 @@ New Features
    GitLab merge proposals with ``MergeProposal.post_review``. It refuses
    with ``HeadChanged`` if the proposal's head moved on. (Jelmer Vernooĳ)
 
+ * bitbucket: A new plugin adds Bitbucket Cloud as a forge, so ``brz propose``
+   can fork and open pull requests on bitbucket.org. Log in with
+   ``brz bb-login``. (Zainab Mehmut)
+
 Improvements
 ************
 

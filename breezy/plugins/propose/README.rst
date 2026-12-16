@@ -22,7 +22,9 @@ It also supports `GitLab <https://www.gitlab.com>`_ instances such as
 `GitLab.com <https://www.gitlab.com/>`_ or
 `Debian Salsa <https://salsa.debian.org>`_.
 
-Support for `BitBucket <https://bitbucket.org/>`_ and Gerrit is planned.
+It also supports `Bitbucket Cloud <https://bitbucket.org/>`_.
+
+Support for Gerrit is planned.
 
 Usage
 -----
