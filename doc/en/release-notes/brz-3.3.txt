@@ -1130,6 +1130,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * git: Merging a branch that turns a directory into a file no longer
+   fails with ``NotTreeError`` when the working tree changed a file in
+   that directory. (#2194359, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

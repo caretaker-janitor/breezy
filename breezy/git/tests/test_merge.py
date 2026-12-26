@@ -332,3 +332,23 @@ class GitSubdirMergeTests(GitMergeTestBase):
             self.assertEqual(b"x base\nthis\n", f.read())
         with open(wt.abspath("sub/y.txt"), "rb") as f:
             self.assertEqual(b"y base\nother\n", f.read())
+
+    def test_dir_to_file_in_other_child_modified_in_this(self):
+        """OTHER turns sub/ into a file; THIS modifies sub/file.txt."""
+        wt = self._make_local([("sub/file.txt", b"base\n")])
+        base_rev = wt.last_revision()
+
+        self.build_tree_contents([("local/sub/file.txt", b"this\n")])
+        wt.commit("modify in sub")
+
+        def mutate(other_wt):
+            other_wt.remove(["sub"], keep_files=False)
+            self.build_tree_contents([("other/sub", b"now a file\n")])
+            other_wt.add(["sub"])
+
+        other_tree, _ = self._fork_other(wt, base_rev, mutate)
+        merger = self._merge(wt, base_rev, other_tree)
+
+        self.assertNotEqual([], list(merger.cooked_conflicts))
+        with open(wt.abspath("sub"), "rb") as f:
+            self.assertEqual(b"now a file\n", f.read())

@@ -28,6 +28,7 @@ from breezy.errors import PathsNotVersionedError
 from breezy.git.mapping import default_mapping
 from breezy.git.tree import changes_from_git_changes, tree_delta_from_git_changes
 from breezy.tests import TestCase, TestCaseWithTransport
+from breezy.transport import NoSuchFile
 from breezy.workingtree import WorkingTree
 
 REG_MODE = stat.S_IFREG | 0o644
@@ -835,6 +836,19 @@ class DeltaFromGitChangesTests(TestCase):
             )
         )
         self.assertEqual(expected_delta, delta)
+
+
+class GitRevisionTreeTests(TestCaseWithTransport):
+    def test_has_filename_below_file(self):
+        wt = self.make_branch_and_tree("t1", format="git")
+        self.build_tree(["t1/file"])
+        wt.add(["file"])
+        wt.commit("add file")
+        tree = wt.basis_tree()
+        with tree.lock_read():
+            self.assertTrue(tree.has_filename("file"))
+            self.assertFalse(tree.has_filename("file/child"))
+            self.assertRaises(NoSuchFile, tree.kind, "file/child")
 
 
 class FindRelatedPathsAcrossTrees(TestCaseWithTransport):

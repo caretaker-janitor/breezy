@@ -28,7 +28,6 @@ from io import BytesIO
 from dulwich.config import ConfigFile as GitConfigFile
 from dulwich.config import parse_submodules
 from dulwich.diff_tree import RenameDetector, tree_changes
-from dulwich.errors import NotTreeError
 from dulwich.index import (
     ConflictedIndexEntry,
     IndexEntry,
@@ -479,7 +478,8 @@ class GitRevisionTree(revisiontree.RevisionTree, GitTree):
                 continue
             obj = store[hexsha]
             if not isinstance(obj, Tree):
-                raise NotTreeError(hexsha)
+                # A parent of path is not a directory, so path does not exist.
+                raise _mod_transport.NoSuchFile(path)
             try:
                 mode, hexsha = obj[p]
             except KeyError:
