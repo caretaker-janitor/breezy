@@ -1130,6 +1130,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * git: ``brz merge`` now moves a local file or directory that is in the
+   way of a merged change to ``<name>.moved``, rather than failing or
+   overwriting it. (#2194363, #2194384, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

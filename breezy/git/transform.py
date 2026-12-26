@@ -1584,6 +1584,21 @@ class GitTreeTransform(DiskTreeTransform):
             changed_ids.update(id_set)
         for id_set in [self._new_name, self._new_parent]:
             removed_id.update(id_set)
+        # The index has no entries for directories, so moving a directory
+        # has to move the entries of everything below it.
+        moved_dirs = [
+            t
+            for t in set(self._new_name).union(self._new_parent)
+            if self.tree_kind(t) == "directory"
+        ]
+        seen = set(moved_dirs)
+        while moved_dirs:
+            for child in self.iter_tree_children(moved_dirs.pop()):
+                changed_ids.add(child)
+                removed_id.add(child)
+                if child not in seen and self.tree_kind(child) == "directory":
+                    seen.add(child)
+                    moved_dirs.append(child)
         # so does adding
         changed_kind = set(self._new_contents)
         # Ignore entries that are already known to have changed.

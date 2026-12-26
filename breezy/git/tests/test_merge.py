@@ -332,3 +332,78 @@ class GitSubdirMergeTests(GitMergeTestBase):
             self.assertEqual(b"x base\nthis\n", f.read())
         with open(wt.abspath("sub/y.txt"), "rb") as f:
             self.assertEqual(b"y base\nother\n", f.read())
+
+
+class GitPathTakenInThisMergeTests(GitMergeTestBase):
+    """OTHER's entry is gone from THIS, but THIS has something else at its path.
+
+    The merge must keep the two apart: OTHER's file lands at the path and
+    THIS's entry is moved aside to ``<name>.moved``.
+    """
+
+    def test_file_to_directory_in_this_modify_in_other(self):
+        """THIS turns file f into a directory; OTHER modifies f."""
+        wt = self._make_local([("f", b"base\n"), ("g", b"g\n")])
+        base_rev = wt.last_revision()
+
+        wt.remove(["f"], keep_files=False)
+        os.mkdir(wt.abspath("f"))
+        self.build_tree_contents([("local/f/c", b"child\n")])
+        wt.add(["f", "f/c"])
+        wt.commit("file to directory")
+
+        def mutate(other_wt):
+            self.build_tree_contents([("other/f", b"base\nother\n")])
+
+        other_tree, _ = self._fork_other(wt, base_rev, mutate)
+        merger = self._merge(wt, base_rev, other_tree)
+
+        self.assertNotEqual([], list(merger.cooked_conflicts))
+        with open(wt.abspath("f"), "rb") as f:
+            self.assertEqual(b"base\nother\n", f.read())
+        with open(wt.abspath("f.moved/c"), "rb") as f:
+            self.assertEqual(b"child\n", f.read())
+        self.assertEqual(
+            {"", "f", "f.moved", "f.moved/c", "g"}, set(wt.all_versioned_paths())
+        )
+
+    def test_unrelated_file_at_rename_target_in_this(self):
+        """THIS deletes Q and adds an unrelated P; OTHER renames Q to P."""
+        wt = self._make_local([("Q", LONG_CONTENT)])
+        base_rev = wt.last_revision()
+
+        wt.remove(["Q"], keep_files=False)
+        self.build_tree_contents([("local/P", b"unrelated\n")])
+        wt.add(["P"])
+        wt.commit("delete Q, add P")
+
+        def mutate(other_wt):
+            other_wt.rename_one("Q", "P")
+            self.build_tree_contents([("other/P", LONG_CONTENT + b"other\n")])
+
+        other_tree, _ = self._fork_other(wt, base_rev, mutate)
+        merger = self._merge(wt, base_rev, other_tree)
+
+        self.assertNotEqual([], list(merger.cooked_conflicts))
+        with open(wt.abspath("P"), "rb") as f:
+            self.assertEqual(LONG_CONTENT + b"other\n", f.read())
+        with open(wt.abspath("P.moved"), "rb") as f:
+            self.assertEqual(b"unrelated\n", f.read())
+
+    def test_unversioned_file_at_path_other_adds(self):
+        """OTHER adds P; THIS has an unversioned P, which is kept."""
+        wt = self._make_local([("a.txt", b"a\n")])
+        base_rev = wt.last_revision()
+
+        def mutate(other_wt):
+            self.build_tree_contents([("other/P", b"from other\n")])
+            other_wt.add(["P"])
+
+        other_tree, _ = self._fork_other(wt, base_rev, mutate)
+        self.build_tree_contents([("local/P", b"unversioned\n")])
+        self._merge(wt, base_rev, other_tree)
+
+        with open(wt.abspath("P"), "rb") as f:
+            self.assertEqual(b"from other\n", f.read())
+        with open(wt.abspath("P.moved"), "rb") as f:
+            self.assertEqual(b"unversioned\n", f.read())

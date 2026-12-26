@@ -39,6 +39,20 @@ class GitTransformTests(TestCaseWithTransport):
         tt.apply()
         self.assertEqual({"name1", "name2"}, set(os.listdir("dir")))
 
+    def test_move_directory_moves_index_entries(self):
+        tree = self.make_branch_and_tree(".", format="git")
+        self.build_tree(["d/", "d/s/", "d/x", "d/s/y"])
+        tree.add(["d", "d/s", "d/x", "d/s/y"])
+        tree.commit("start")
+        self.build_tree(["d/unversioned"])
+        with tree.transform() as tt:
+            tt.adjust_path("e", tt.root, tt.trans_id_tree_path("d"))
+            tt.apply()
+        self.assertEqual(
+            {"", "e", "e/s", "e/x", "e/s/y"}, set(tree.all_versioned_paths())
+        )
+        self.assertFalse(tree.is_versioned("e/unversioned"))
+
     def test_revert_does_not_remove(self):
         tree = self.make_branch_and_tree(".", format="git")
         tt = tree.transform()

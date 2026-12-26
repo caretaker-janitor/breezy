@@ -949,6 +949,12 @@ class Merge3Merger:
                     trans_id = self.tt.trans_id_tree_path(paths3[2])
                 elif paths3[1]:
                     trans_id = self.tt.trans_id_tree_path(paths3[1])
+                    if self.tt.tree_kind(trans_id) is not None:
+                        # THIS has something else at OTHER's path (for
+                        # example THIS turned the file into a directory).
+                        # Give OTHER's entry its own trans_id so the clash
+                        # becomes a conflict instead of an overwrite.
+                        trans_id = self.tt.assign_id()
                 else:
                     trans_id = self.tt.assign_id()
                 # Try merging each entry
