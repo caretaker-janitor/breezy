@@ -136,6 +136,25 @@ class TransportObjectStoreTests(PackBasedObjectStoreTests, TestCaseWithTransport
             ],
         )
 
+    def test_add_thin_pack_index_write_fails(self):
+        def make_pack():
+            pack = io.BytesIO()
+            blob = make_object(Blob, data=b"data")
+            write_pack_objects(pack.write, [blob], self.store.object_format)
+            pack.seek(0)
+            return pack
+
+        self.get_transport().mkdir("other")
+        other = TransportObjectStore.init(self.get_transport("other"))
+        pack = make_pack()
+        name = other.add_thin_pack(pack.read, pack.read)._basename
+        # The pack is moved into place before its index is written.
+        self.store.pack_transport.mkdir(name + ".idx")
+        pack = make_pack()
+        self.assertRaises(
+            IsADirectoryError, self.store.add_thin_pack, pack.read, pack.read
+        )
+
 
 # FIXME: Unfortunately RefsContainerTests requires on a specific set of refs existing.
 

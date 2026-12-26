@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * A git fetch into a local repository that fails after the new pack is in
+   place reports the real error, not a missing ``tmp_pack_*`` file.
+   (#2193677, Zainab Mehmut)
+
  * user guide: the "Resolving conflicts" chapter now documents the
    ``bzr.mergetool.<name>`` configuration keys and the ``{base}``,
    ``{this}``, ``{other}``, ``{result}``, and ``{this_temp}``
