@@ -19,6 +19,22 @@
 from . import errors, osutils
 
 
+def find_path(tree, file_id, paths):
+    """Find the path of file_id in tree, or None.
+
+    A tree without file ids is only searched at ``paths``.
+    """
+    if tree.supports_file_ids:
+        try:
+            return tree.id2path(file_id)
+        except errors.NoSuchId:
+            return None
+    for path in paths:
+        if path is not None and tree.path2id(path) == file_id:
+            return path
+    return None
+
+
 class MultiWalker:
     """Walk multiple trees simultaneously, getting combined results."""
 
@@ -104,10 +120,13 @@ class MultiWalker:
 
     def _lookup_by_master_path(self, extra_entries, other_tree, master_path):
         return self._lookup_by_file_id(
-            extra_entries, other_tree, self._master_tree.path2id(master_path)
+            extra_entries,
+            other_tree,
+            self._master_tree.path2id(master_path),
+            master_path,
         )
 
-    def _lookup_by_file_id(self, extra_entries, other_tree, file_id):
+    def _lookup_by_file_id(self, extra_entries, other_tree, file_id, path):
         """Lookup an inventory entry by file_id.
 
         This is called when an entry is missing in the normal order.
@@ -122,14 +141,12 @@ class MultiWalker:
         :param other_tree: The Tree to search, in case we didn't find the entry
             yet.
         :param file_id: The file_id to look for
+        :param path: The path of the entry in the tree it was found in
         :return: (path, ie) if found or (None, None) if not present.
         """
         if file_id in extra_entries:
             return extra_entries.pop(file_id)
-        try:
-            cur_path = other_tree.id2path(file_id)
-        except errors.NoSuchId:
-            cur_path = None
+        cur_path = find_path(other_tree, file_id, [path])
         if cur_path is None:
             return (None, None)
         else:
@@ -255,6 +272,8 @@ class MultiWalker:
                     alt_extra = self._others_extra[alt_idx]
                     alt_tree = self._other_trees[alt_idx]
                     other_values.append(
-                        self._lookup_by_file_id(alt_extra, alt_tree, file_id)
+                        self._lookup_by_file_id(
+                            alt_extra, alt_tree, file_id, other_path
+                        )
                     )
                 yield other_path, file_id, None, other_values

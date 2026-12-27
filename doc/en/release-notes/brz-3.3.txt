@@ -10,6 +10,10 @@ brz 3.3.27
 
 :3.3.27: UNRELEASED
 
+ * ``brz merge`` into a git working tree no longer fails with an
+   ``AttributeError`` on ``id2path`` when the history is criss-cross.
+   (#2193498, Zainab Mehmut)
+
  * Drop support for Python 3.10. (Jelmer Vernooĳ)
 
  * user guide: the "Resolving conflicts" chapter now documents the

@@ -212,6 +212,25 @@ class GitContentMergeTests(GitMergeTestBase):
         self.assertIn(b"line9_other", merged)
         self.assertNotIn(b"<<<<<<<", merged)
 
+    def test_criss_cross(self):
+        """OTHER changes a.txt again after each side merged the other."""
+        wt = self._make_local([("a.txt", b"a\n")])
+        other_wt = wt.controldir.sprout("other").open_workingtree()
+        self.build_tree_contents([("other/a.txt", b"a2\n")])
+        other_wt.commit("a2")
+        self.build_tree_contents([("local/b.txt", b"b\n")])
+        wt.add(["b.txt"])
+        b_rev = wt.commit("b")
+        wt.merge_from_branch(other_wt.branch)
+        wt.commit("merge other")
+        other_wt.merge_from_branch(wt.branch, to_revision=b_rev)
+        other_wt.commit("merge b")
+        self.build_tree_contents([("other/a.txt", b"a3\n")])
+        other_wt.commit("a3")
+
+        self.assertEqual([], list(wt.merge_from_branch(other_wt.branch)))
+        self.assertFileEqual(b"a3\n", "local/a.txt")
+
 
 class GitAddDeleteMergeTests(GitMergeTestBase):
     """Add/delete scenarios that exercise paths absent on one side."""

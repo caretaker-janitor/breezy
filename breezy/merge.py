@@ -1094,18 +1094,17 @@ class Merge3Merger:
         Walks all three trees plus the LCA trees via ``MultiWalker`` and
         emits entries whose tip value differs from every LCA — the classic
         "new node created by the merge" heuristic (see
-        ``doc/developers/lca_merge_resolution.txt``). Inventory-specific:
-        relies on ``iter_entries_by_dir`` yielding entries with
+        ``doc/developers/lca_merge_resolution.txt``). Relies on
+        ``iter_entries_by_dir`` yielding entries with
         ``.file_id``/``.parent_id``/``.name``/``.executable`` and on
-        ``id2path`` to locate each tip's copy.
+        ``find_path`` to locate each tip's copy.
 
         Emits the same shape as ``_entries3`` in LCA mode:
         ``(file_id, changed, ((base_path, [lca_paths]), other_path,
         this_path), ((base_parent_id, [lca_parent_ids]),
         other_parent_id, this_parent_id), ...)``. Parent and name slots
-        carry the inventory file ids / raw names (LCA merges run only on
-        inventory trees), which ``_merge_names`` feeds to
-        ``_lca_multi_way`` as comparators.
+        carry the entries' parent ids / raw names, which ``_merge_names``
+        feeds to ``_lca_multi_way`` as comparators.
         """
         if self.interesting_files is not None:
             lookup_trees = [self.this_tree, self.base_tree]
@@ -1115,7 +1114,7 @@ class Merge3Merger:
             )
         else:
             interesting_files = None
-        from .multiwalker import MultiWalker
+        from .multiwalker import MultiWalker, find_path
 
         walker = MultiWalker(self.other_tree, self._lca_trees)
 
@@ -1144,21 +1143,17 @@ class Merge3Merger:
                     lca_entries.append(lca_ie)
                     lca_paths.append(lca_path)
 
-            try:
-                base_path = self.base_tree.id2path(file_id)
-            except errors.NoSuchId:
-                base_path = None
+            base_path = find_path(self.base_tree, file_id, [other_path, *lca_paths])
+            if base_path is None:
                 base_ie = _none_entry
             else:
                 base_ie = next(
                     self.base_tree.iter_entries_by_dir(specific_files=[base_path])
                 )[1]
 
-            try:
-                this_path = self.this_tree.id2path(file_id)
-            except errors.NoSuchId:
+            this_path = find_path(self.this_tree, file_id, [other_path, *lca_paths])
+            if this_path is None:
                 this_ie = _none_entry
-                this_path = None
             else:
                 this_ie = next(
                     self.this_tree.iter_entries_by_dir(specific_files=[this_path])
@@ -1172,11 +1167,9 @@ class Merge3Merger:
             kind_winner = self._lca_multi_way(
                 (base_ie.kind, lca_kinds), other_ie.kind, this_ie.kind
             )
-            # LCA merges run only on inventory trees, so we can compare
-            # the real parent ids. That keeps "renamed through a
-            # differently-identified directory" visible to the resolver
-            # as a conflict (a distinction that would be lost on path
-            # equality alone).
+            # Compare parent ids, not paths: in inventory trees that keeps
+            # "renamed through a differently-identified directory" visible
+            # to the resolver as a conflict.
             parent_winner = self._lca_multi_way(
                 (base_ie.parent_id, lca_parent_ids),
                 other_ie.parent_id,
