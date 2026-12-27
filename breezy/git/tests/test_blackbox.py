@@ -19,12 +19,14 @@
 
 import os
 import shutil
+import sys
 
 from dulwich.repo import Repo as GitRepo
 
 from ...controldir import ControlDir
+from ...tests import TestSkipped
 from ...tests.blackbox import ExternalBase
-from ...tests.features import PluginLoadedFeature
+from ...tests.features import PluginLoadedFeature, UnicodeFilenameFeature
 from ...tests.script import TestCaseWithTransportAndScript
 from ...workingtree import WorkingTree
 from .. import tests
@@ -860,6 +862,25 @@ class StatusTests(ExternalBase):
         output, error = self.run_bzr("st")
         self.assertEqual(output, "")
         self.assertEqual(error, "")
+
+    def test_unencodable_path(self):
+        if sys.platform in ("darwin", "win32"):
+            raise TestSkipped("the file system encoding is always UTF-8")
+        self.requireFeature(UnicodeFilenameFeature)
+        tree = self.make_branch_and_tree(".", format="git")
+        self.build_tree(["\xa9"])
+        tree.add(["\xa9"])
+        self.disable_missing_extensions_warning()
+        output, error = self.run_brz_subprocess(
+            "status",
+            retcode=3,
+            env_changes={"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"},
+        )
+        self.assertEqual(b"", output)
+        self.assertEqual(
+            b"brz: ERROR: Unable to encode file path '\\xa9' in user encoding ascii\n",
+            error,
+        )
 
 
 class StatsTests(ExternalBase):

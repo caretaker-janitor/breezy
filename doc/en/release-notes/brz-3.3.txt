@@ -1121,6 +1121,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * git: ``brz status`` now reports a file name that the file system
+   encoding cannot represent with a clear error, instead of an
+   internal error. (#2194501, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

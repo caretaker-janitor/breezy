@@ -972,7 +972,11 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
         return os.lstat(self.abspath(path))
 
     def _live_entry(self, path):
-        encoded_path = os.fsencode(self.abspath(decode_git_path(path)))
+        relpath = decode_git_path(path)
+        try:
+            encoded_path = os.fsencode(self.abspath(relpath))
+        except UnicodeEncodeError as e:
+            raise errors.UnableEncodePath(relpath, "file") from e
         return index_entry_from_path(encoded_path)
 
     def is_executable(self, path):
