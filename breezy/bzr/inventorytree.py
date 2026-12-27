@@ -897,6 +897,10 @@ class _SmartAddHelper:
             if this_ie is None:
                 stat_value = osutils.file_stat(abspath)
                 kind = osutils.file_kind_from_stat_mode(stat_value.st_mode)
+            elif this_ie.kind in ("file", "symlink"):
+                # It may have been replaced by a directory.
+                stat_value = os.lstat(abspath)
+                kind = osutils.file_kind_from_stat_mode(stat_value.st_mode)
             else:
                 kind = this_ie.kind
 

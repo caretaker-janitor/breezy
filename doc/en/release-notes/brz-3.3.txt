@@ -1130,6 +1130,9 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * ``brz add`` again adds the files in a directory that replaced a
+   versioned file, in bzr working trees. (#2194322, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
