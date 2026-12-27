@@ -210,6 +210,19 @@ class GitWorkingTreeTests(TestCaseWithTransport):
         self.assertFalse(self.tree.is_versioned("d/sub/f"))
         self.assertTrue(self.tree.is_versioned("g"))
 
+    def test_add_and_rename_after_kind_changes(self):
+        self.build_tree(["a", "b", "c/", "c/x", "e/", "e/x"])
+        self.tree.add(["a", "b", "c", "c/x", "e", "e/x"])
+        self.tree.commit("initial")
+        os.unlink("a")
+        os.unlink("b")
+        shutil.rmtree("c")
+        self.build_tree(["a/", "a/f", "b/", "c"])
+        self.tree.rename_one("e", "b/e")
+        self.tree.smart_add(["."])
+        with self.tree.lock_read():
+            self.assertEqual([b"a/f", b"b/e/x", b"c"], sorted(self.tree.index))
+
 
 class GitWorkingTreeFileTests(TestCaseWithTransport):
     def setUp(self):

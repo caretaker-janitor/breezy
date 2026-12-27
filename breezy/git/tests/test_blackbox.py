@@ -563,8 +563,13 @@ class DirectoryToFileTests(ExternalBase):
         with basis.lock_read():
             self.assertEqual({"", "g"}, set(basis.all_versioned_paths()))
 
+    def test_add(self):
+        self.run_bzr("add d")
+        self.assertEqual([b"d", b"g"], sorted(GitRepo(".").open_index()))
+
     def test_commit_added(self):
         self.tree.add(["d"])
+        self.assertEqual([b"d", b"g"], sorted(GitRepo(".").open_index()))
         self.tree.commit("replace d")
         basis = self.tree.basis_tree()
         with basis.lock_read():

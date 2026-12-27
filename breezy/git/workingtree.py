@@ -675,6 +675,7 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                         continue
                     call_action(filepath, kind)
                     if save:
+                        self._index_del_children(filepath)
                         self._index_add_entry(filepath, kind)
                     added.append(filepath)
                 elif kind == "directory":
@@ -725,6 +726,7 @@ class GitWorkingTree(MutableGitIndexTree, workingtree.WorkingTree):
                             continue
                         call_action(subp, kind)
                         if save:
+                            self._index_del_children(subp)
                             self._index_add_entry(subp, kind)
                         added.append(subp)
             return added, ignored

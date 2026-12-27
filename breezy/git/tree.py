@@ -1381,6 +1381,8 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                 path, can_access = osutils.normalized_filename(path)
                 if not can_access:
                     raise errors.InvalidNormalization(path)
+                if kind != "directory":
+                    self._index_del_children(path)
                 self._index_add_entry(path, kind)
 
     def _gather_kinds(self, files, kinds):
@@ -1423,6 +1425,26 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
         del index[path]
         # TODO(jelmer): Keep track of dirty per index
         self._index_dirty = True
+
+    def _index_del_parents(self, index, path):
+        """Remove the entries at the parents of path, as git add does."""
+        parts = path.split(b"/")
+        for i in range(1, len(parts)):
+            parent = b"/".join(parts[:i])
+            if parent in index:
+                self._index_del_entry(index, parent)
+                self._versioned_dirs = None
+
+    def _index_del_children(self, path):
+        """Remove the entries below path if it was a versioned directory."""
+        encoded_path = encode_git_path(path)
+        if not self._has_dir(encoded_path):
+            return
+        (index, subpath) = self._lookup_index(encoded_path)
+        prefix = subpath + b"/"
+        for child in [p for p in index.paths() if p.startswith(prefix)]:
+            self._index_del_entry(index, child)
+        self._versioned_dirs = None
 
     def _apply_index_changes(self, changes):
         for path, kind, executability, reference_revision, symlink_target in changes:
@@ -1528,10 +1550,11 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                     flags=entry.flags,
                     extended_flags=entry.extended_flags,
                 )
+        self._index_del_parents(index, index_path)
         index[index_path] = entry
         self._index_dirty = True
         if self._versioned_dirs is not None:
-            self._ensure_versioned_dir(index_path)
+            self._ensure_versioned_dir(posixpath.dirname(index_path))
 
     def _recurse_index_entries(self, index=None, basepath=b"", recurse_nested=False):
         # Iterate over all index entries
@@ -1817,6 +1840,7 @@ class MutableGitIndexTree(mutabletree.MutableTree, GitTree):
                             to_path, posixpath.relpath(child_path, from_path)
                         )
                     )
+                    self._index_del_parents(child_to_index, child_to_index_path)
                     child_to_index[child_to_index_path] = child_value
                     # TODO(jelmer): Mark individual index as dirty
                     self._index_dirty = True

@@ -1121,6 +1121,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * git: ``brz add`` and ``brz mv`` no longer keep old index entries
+   when a file is replaced by a directory, or the reverse, which made
+   ``git commit`` fail. (#2194334, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
