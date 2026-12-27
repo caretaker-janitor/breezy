@@ -391,6 +391,8 @@ class SFTPTransport(ConnectedTransport):
             # stat result is about 20 bytes, let's say
             self._report_activity(20, "read")
             return True
+        except TransportError:
+            raise
         except OSError:
             return False
 
@@ -701,6 +703,8 @@ class SFTPTransport(ConnectedTransport):
                            If this parameter is set, it defines the exception
                            to raise in these cases.
         """
+        if isinstance(e, TransportError):
+            raise e
         # paramiko seems to generate detailless errors.
         self._translate_error(e, path, raise_generic=False)
         if getattr(e, "args", None) is not None:

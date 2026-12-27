@@ -27,7 +27,7 @@ from io import BytesIO
 from . import urlutils
 from .bzr import generate_ids
 from .controldir import ControlDir, is_control_filename
-from .errors import BzrError, CommandError, NotBranchError
+from .errors import BzrError, CommandError, NotBranchError, TransportError
 from .osutils import basename, file_iterator, file_kind, isdir, pathjoin, splitpath
 from .trace import warning
 from .transform import resolve_conflicts
@@ -332,6 +332,8 @@ def do_import(source, tree_directory=None):
                         import lzma
 
                         tar_input = BytesIO(lzma.decompress(tar_input.read()))
+                except TransportError:
+                    raise
                 except OSError as e:
                     if e.errno == errno.ENOENT:
                         raise NoSuchFile(source)

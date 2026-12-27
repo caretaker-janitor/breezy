@@ -319,6 +319,10 @@ class TestErrors(tests.TestCase):
             "Transport operation not possible: readonly original error", str(error)
         )
 
+    def test_connection_errors_are_builtin(self):
+        self.assertIsInstance(errors.SocketConnectionError("ahost"), ConnectionError)
+        self.assertIsInstance(errors.ConnectionReset("closed"), ConnectionResetError)
+
     def assertSocketConnectionError(self, expected, *args, **kwargs):
         """Check the formatting of a SocketConnectionError exception."""
         e = errors.SocketConnectionError(*args, **kwargs)

@@ -19,6 +19,7 @@ __docformat__ = "google"
 """Exceptions for bzr, and reporting of them.
 """
 
+import builtins
 import errno
 from typing import TYPE_CHECKING
 
@@ -1201,7 +1202,7 @@ class TransportNotPossible(TransportError):
     _fmt = "Transport operation not possible: %(msg)s %(orig_error)s"
 
 
-class ConnectionError(TransportError):
+class ConnectionError(TransportError, builtins.ConnectionError):
     _fmt = "Connection error: %(msg)s %(orig_error)s"
 
 
@@ -1231,7 +1232,7 @@ class SocketConnectionError(ConnectionError):
 
 # XXX: This is also used for unexpected end of file, which is different at the
 # TCP level from "connection reset".
-class ConnectionReset(TransportError):
+class ConnectionReset(TransportError, builtins.ConnectionResetError):
     _fmt = "Connection closed: %(msg)s %(orig_error)s"
 
 
