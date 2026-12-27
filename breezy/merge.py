@@ -867,6 +867,7 @@ class Merge3Merger:
         self.this_branch = this_branch
         self.other_branch = other_branch
         self._raw_conflicts = []
+        self._new_other_trans_ids = {}
         self.cooked_conflicts = []
         self.reprocess = reprocess
         self.show_base = show_base
@@ -945,6 +946,8 @@ class Merge3Merger:
                 # trans_id.
                 if file_id is not None and self.this_tree.supports_file_ids:
                     trans_id = self.tt.trans_id_file_id(file_id)
+                elif paths3[2] is None and paths3[1] in self._new_other_trans_ids:
+                    trans_id = self._new_other_trans_ids[paths3[1]]
                 elif paths3[2]:
                     trans_id = self.tt.trans_id_tree_path(paths3[2])
                 elif paths3[1]:
@@ -1025,6 +1028,22 @@ class Merge3Merger:
 
         changes = list(iterator)
         this_paths = self._find_this_paths(changes)
+        if not all_inventory_trees:
+            # OTHER renamed an entry away and added a new one at its old
+            # path. If both map to the same THIS entry, that entry follows
+            # the rename and the addition is a new entry of its own.
+            renamed_away = {
+                (c.path[0], this_path)
+                for c, this_path in zip(changes, this_paths, strict=True)
+                if None not in c.path
+                and c.path[0] != c.path[1]
+                and not c.copied
+                and this_path is not None
+            }
+            for i, c in enumerate(changes):
+                if c.path[0] is None and (c.path[1], this_paths[i]) in renamed_away:
+                    this_paths[i] = None
+                    self._new_other_trans_ids[c.path[1]] = self.tt.assign_id()
 
         for change, this_path in zip(changes, this_paths, strict=True):
             base_path, other_path = change.path
@@ -1427,6 +1446,8 @@ class Merge3Merger:
             parent_id = tree.path2id(parent_path)
             if parent_id is not None:
                 return self.tt.trans_id_file_id(parent_id)
+        if tree is self.other_tree and parent_path in self._new_other_trans_ids:
+            return self._new_other_trans_ids[parent_path]
         return self.tt.trans_id_tree_path(parent_path)
 
     def _merge_names(self, trans_id, paths, parents, names, resolver):

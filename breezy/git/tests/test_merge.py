@@ -138,6 +138,31 @@ class GitRenameMergeTests(GitMergeTestBase):
         # ambiguous. Just check it terminates and produces a tree.
         self.assertIsNotNone(merger)
 
+    def test_rename_into_directory_of_same_name_in_other(self):
+        """OTHER moves tool to tool/helper.sh and THIS edits tool."""
+        wt = self._make_local([("tool", LONG_CONTENT)])
+        base_rev = wt.last_revision()
+        self.build_tree_contents([("local/tool", LONG_CONTENT + b"this\n")])
+        wt.commit("modify")
+
+        def mutate(other_wt):
+            other_wt.remove(["tool"], keep_files=False)
+            self.build_tree_contents(
+                [("other/tool/",), ("other/tool/helper.sh", LONG_CONTENT)]
+            )
+            other_wt.add(["tool", "tool/helper.sh"])
+
+        other_tree, _ = self._fork_other(wt, base_rev, mutate)
+        merger = self._merge(wt, base_rev, other_tree)
+
+        self.assertEqual([], list(merger.cooked_conflicts))
+        with wt.lock_read():
+            self.assertEqual(
+                {"", "tool", "tool/helper.sh"}, set(wt.all_versioned_paths())
+            )
+        with open(wt.abspath("tool/helper.sh"), "rb") as f:
+            self.assertEqual(LONG_CONTENT + b"this\n", f.read())
+
 
 class GitContentMergeTests(GitMergeTestBase):
     """Plain content merges that don't touch path/identity."""

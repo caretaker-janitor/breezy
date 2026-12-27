@@ -1130,6 +1130,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * git: Merging a branch that moved a file into a new directory of the
+   same name (``tool`` to ``tool/helper.sh``) no longer loses the file
+   or stops with an internal error. (#2194298, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 
