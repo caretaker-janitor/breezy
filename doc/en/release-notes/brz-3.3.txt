@@ -279,6 +279,10 @@ brz 3.3.27
    moved ends up at the same path as a new directory.
    (#2193392, Jelmer Vernooĳ)
 
+ * git: Merging a branch that replaced a file with a directory no longer
+   fails with "Not a directory", and no longer drops a local edit to a
+   file that the branch made a symlink. (#2194095, Zainab Mehmut)
+
  * git: ``brz add`` on Windows no longer records files in subdirectories
    under names with a backslash. (Jelmer Vernooĳ)
 

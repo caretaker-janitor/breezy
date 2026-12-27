@@ -287,6 +287,29 @@ class GitAddDeleteMergeTests(GitMergeTestBase):
         # reported.
         self.assertNotEqual([], list(merger.cooked_conflicts))
 
+    def test_file_replaced_by_directory_in_other(self):
+        """OTHER turns a file into a directory, THIS leaves it alone."""
+        wt = self._make_local([("tool", b"x\n")])
+        base_rev = wt.last_revision()
+
+        def mutate(other_wt):
+            other_wt.remove(["tool"], keep_files=False)
+            os.mkdir(other_wt.abspath("tool"))
+            self.build_tree_contents([("other/tool/helper.sh", b"t\n")])
+            other_wt.add(["tool", "tool/helper.sh"])
+
+        other_tree, _ = self._fork_other(wt, base_rev, mutate)
+        merger = self._merge(wt, base_rev, other_tree)
+
+        self.assertEqual([], list(merger.cooked_conflicts))
+        with wt.lock_read():
+            self.assertEqual("directory", wt.kind("tool"))
+            self.assertEqual(
+                {"", "tool", "tool/helper.sh"}, set(wt.all_versioned_paths())
+            )
+        with open(wt.abspath("tool/helper.sh"), "rb") as f:
+            self.assertEqual(b"t\n", f.read())
+
 
 class GitSubdirMergeTests(GitMergeTestBase):
     """Files in subdirectories — exercises the dirname/basename path."""

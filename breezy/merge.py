@@ -1020,10 +1020,28 @@ class Merge3Merger:
 
         changes = list(iterator)
         this_paths = self._find_this_paths(changes)
+        # Path-based trees report an entry whose kind OTHER changed as a
+        # removal plus an addition at the same path. While THIS still has
+        # the entry there, merge the two as one change of kind, so that they
+        # do not both claim THIS's entry at that path.
+        replaced = {}
+        if not all_inventory_trees:
+            added = {c.path[1] for c in changes if c.path[0] is None}
+            replaced = {
+                c.path[0]: c
+                for c, this_path in zip(changes, this_paths, strict=True)
+                if c.path[1] is None and c.path[0] in added and this_path == c.path[0]
+            }
 
         for change, this_path in zip(changes, this_paths, strict=True):
             base_path, other_path = change.path
-            paths3 = change.path + (this_path,)
+            base_exec, other_exec = change.executable
+            if other_path is None and base_path in replaced:
+                continue
+            if base_path is None and other_path in replaced:
+                base_path = this_path = other_path
+                base_exec = replaced[other_path].executable[0]
+            paths3 = (base_path, other_path, this_path)
 
             if all_inventory_trees:
                 this_entry = this_entries.get(this_path)
@@ -1049,7 +1067,6 @@ class Merge3Merger:
                     _path_dirname(other_path),
                     _path_dirname(this_path),
                 )
-                base_exec, other_exec = change.executable
                 executable3 = (
                     base_exec,
                     other_exec,

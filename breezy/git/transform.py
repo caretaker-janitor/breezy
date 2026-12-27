@@ -1489,7 +1489,8 @@ class GitTreeTransform(DiskTreeTransform):
                     try:
                         mover.rename(full_path, self._limbo_name(trans_id))
                     except TransformRenameFailed as e:
-                        if e.errno != errno.ENOENT:
+                        # ENOTDIR: missing too, as a parent is not a directory.
+                        if e.errno not in (errno.ENOENT, errno.ENOTDIR):
                             raise
                     else:
                         self.rename_count += 1
