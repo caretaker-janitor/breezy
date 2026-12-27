@@ -1068,7 +1068,16 @@ def resolve_unversioned_parent(tt, path_tree, c_type, trans_id):
     if path_tree and path_tree.path2id("") == file_id:
         # This is the root entry, skip it
         return
-    tt.version_file(trans_id, file_id=file_id)
+    if (
+        file_id is not None
+        and tt._tree.supports_file_ids
+        and tt.trans_id_file_id(file_id) != trans_id
+    ):
+        # The old file id is now used by another entry, for example the
+        # .OTHER file of a contents conflict between a file and a directory.
+        tt.version_file(trans_id, source=(tt._tree, None))
+    else:
+        tt.version_file(trans_id, file_id=file_id)
     yield (c_type, "Versioned directory", trans_id)
 
 

@@ -1096,6 +1096,10 @@ brz 3.3.27
    works without a prior ``mkdir -p``.
    (#655341, Jelmer Vernooĳ)
 
+ * ``brz merge`` no longer fails with "is already present in map" when
+   one side turned a file into a directory with files in it and the
+   other side changed the file. (#2194304, Zainab Mehmut)
+
 
 brz 3.3.26
 ##########

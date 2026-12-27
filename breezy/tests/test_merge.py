@@ -296,6 +296,53 @@ class TestMerge(TestCaseWithTransport):
             tree_b.conflicts(), [ContentsConflict("file", file_id=b"file-id")]
         )
 
+    def make_kind_change_with_child(self, child_id, prefix=""):
+        """Turn file into a directory with a child in tree_a, edit it in tree_b."""
+        tree_a = self.make_branch_and_tree(prefix + "tree_a")
+        self.build_tree_contents([(prefix + "tree_a/file", b"content_1")])
+        tree_a.add("file", ids=b"file-id")
+        tree_a.commit("added file")
+        tree_b = tree_a.controldir.sprout(prefix + "tree_b").open_workingtree()
+        os.unlink(prefix + "tree_a/file")
+        self.build_tree([prefix + "tree_a/file/", prefix + "tree_a/file/child"])
+        tree_a.add("file/child", ids=child_id)
+        tree_a.commit("changed file to directory")
+        self.build_tree_contents([(prefix + "tree_b/file", b"content_2")])
+        tree_b.commit("content change")
+        return tree_a, tree_b
+
+    def test_merge_kind_change_this_directory_with_child(self):
+        tree_a, tree_b = self.make_kind_change_with_child(b"child-id")
+        tree_a.merge_from_branch(tree_b.branch)
+        dir_id = tree_a.path2id("file")
+        self.assertEqual(
+            [
+                ContentsConflict("file", file_id=b"file-id"),
+                DeletingParent("Not deleting", "file", dir_id),
+                UnversionedParent("Versioned directory", "file", dir_id),
+            ],
+            tree_a.conflicts(),
+        )
+        self.assertEqual("file/child", tree_a.id2path(b"child-id"))
+        self.assertEqual("file.OTHER", tree_a.id2path(b"file-id"))
+        self.assertFileEqual(b"content_2", "tree_a/file.OTHER")
+
+    def test_merge_kind_change_other_directory_with_child(self):
+        # Whether the child is merged before or after its parent depends on
+        # the file ids, so try both orders.
+        for child_id in (b"a-id", b"z-id"):
+            with self.subTest(child_id=child_id):
+                prefix = child_id.decode() + "/"
+                os.mkdir(prefix)
+                tree_a, tree_b = self.make_kind_change_with_child(child_id, prefix)
+                tree_b.merge_from_branch(tree_a.branch)
+                self.assertEqual(
+                    [ContentsConflict("file", file_id=b"file-id")], tree_b.conflicts()
+                )
+                self.assertEqual("file.OTHER", tree_b.id2path(b"file-id"))
+                self.assertEqual("file.OTHER/child", tree_b.id2path(child_id))
+                self.assertFileEqual(b"content_2", prefix + "tree_b/file.THIS")
+
     def test_merge_type_registry(self):
         merge_type_option = option.Option.OPTIONS["merge-type"]
         self.assertFalse("merge4" in [x[0] for x in merge_type_option.iter_switches()])

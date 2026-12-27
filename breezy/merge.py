@@ -1622,6 +1622,11 @@ class Merge3Merger:
                 source = self._identity_source(paths)
                 for tid in file_group:
                     self.tt.version_file(tid, source=source)
+                    if self.tt.final_kind(tid) == "directory":
+                        # Children merged before this entry were placed
+                        # under it, move them into the versioned directory.
+                        for child in self.tt.by_parent().get(trans_id, ()):
+                            self.tt.adjust_path(self.tt.final_name(child), tid, child)
                     break
                 self._raw_conflicts.append(("contents conflict", file_group))
         elif hook_status == "success":
