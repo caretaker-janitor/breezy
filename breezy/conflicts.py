@@ -236,6 +236,24 @@ def resolve(tree, paths=None, ignore_misses=False, recursive=False, action="done
         for conflict in to_process:
             try:
                 conflict.do(action, tree)
+                # cleanup() cannot delete a directory with files in it, and
+                # they may be versioned. Keep the conflict, so nothing is lost.
+                non_empty = [
+                    fname
+                    for fname in conflict.associated_filenames()
+                    if osutils.isdir(tree.abspath(fname))
+                    and os.listdir(tree.abspath(fname))
+                ]
+                if non_empty:
+                    trace.warning(
+                        gettext(
+                            "Not resolving %s: %s is a directory that is not empty."
+                        ),
+                        conflict.path,
+                        non_empty[0],
+                    )
+                    new_conflicts.append(conflict)
+                    continue
                 conflict.cleanup(tree)
                 resolved.append(conflict)
             except NotImplementedError:

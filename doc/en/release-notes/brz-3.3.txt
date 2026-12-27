@@ -1130,6 +1130,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * ``brz resolve`` no longer stops halfway with "Directory not empty" when a
+   conflict left a ``.OTHER`` directory with files. It keeps that conflict,
+   says why, and resolves the other conflicts. (#2194327, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

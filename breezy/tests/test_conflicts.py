@@ -75,6 +75,15 @@ class TestConflicts(tests.TestCaseWithTransport):
         tree.add("hello", ids=b"q")
         l = conflicts.ConflictList([bzr_conflicts.TextConflict("hello")])
         l.remove_files(tree)
+        self.build_tree(["hello.BASE", "tool.BASE", "tool.OTHER/", "tool.OTHER/a"])
+        tool = bzr_conflicts.ContentsConflict("tool")
+        tree.set_conflicts([tool, bzr_conflicts.TextConflict("hello")])
+        self.assertEqual((2, 1), conflicts.resolve(tree)[:2])
+        self.assertEqual([tool], tree.conflicts())
+        self.assertContainsRe(self.get_log(), "Not resolving tool: tool.OTHER is")
+        self.assertPathExists("tool.BASE")
+        self.assertPathExists("tool.OTHER/a")
+        self.assertPathDoesNotExist("hello.BASE")
 
     def test_select_conflicts(self):
         tree = self.make_branch_and_tree(".")
