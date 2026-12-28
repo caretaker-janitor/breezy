@@ -647,6 +647,19 @@ class TransportRepo(BaseRepo):
         return ret
 
 
+class _KeepOpen:
+    """A file whose close() leaves the underlying file open."""
+
+    def __init__(self, f):
+        self._f = f
+
+    def __getattr__(self, name):
+        return getattr(self._f, name)
+
+    def close(self):
+        pass
+
+
 class TransportObjectStore(PackBasedObjectStore):
     """Git-style object store that exists on disk."""
 
@@ -1027,7 +1040,9 @@ class TransportObjectStore(PackBasedObjectStore):
         def commit():
             if f.tell() > 0:
                 f.seek(0)
-                with PackData(path, self.object_format, file=f) as pd:
+                # Closing PackData closes the file it was given on dulwich
+                # before 1.2.13, and f is still needed below.
+                with PackData(path, self.object_format, file=_KeepOpen(f)) as pd:
                     indexer = PackIndexer.for_pack_data(
                         pd, resolve_ext_ref=self.get_raw
                     )
