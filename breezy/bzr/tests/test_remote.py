@@ -386,6 +386,8 @@ class Test_ClientMedium_remote_path_from_transport(tests.TestCase):
         for scheme in ["http:", "https:", "bzr+http:", "bzr+https:"]:
             self.assertRemotePathHTTP("../xyz/", scheme + "//host/path", "../xyz/")
             self.assertRemotePathHTTP("xyz/", scheme + "//host/path", "xyz/")
+            self.assertRemotePathHTTP("../xyz/", scheme + "//host/a+b/path", "../xyz/")
+            self.assertRemotePathHTTP("xyz/", scheme + "//host/a+b/path", "xyz/")
 
 
 class Test_ClientMedium_remote_is_at_least(tests.TestCase):

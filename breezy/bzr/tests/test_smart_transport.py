@@ -4411,14 +4411,19 @@ class RemoteHTTPTransportTestCase(tests.TestCase):
         # "bzr+http://host/foo/.bzr/branch/.bzr/smart".  So, a cloned
         # RemoteHTTPTransport remembers the initial URL, and adjusts the
         # relpaths it sends in smart requests accordingly.
-        base_transport = remote.RemoteHTTPTransport("bzr+http://host/path")
-        new_transport = base_transport.clone("child_dir")
-        self.assertEqual(base_transport._http_transport, new_transport._http_transport)
-        self.assertEqual(b"child_dir/foo", new_transport._remote_path("foo"))
-        self.assertEqual(
-            b"child_dir/",
-            new_transport._client.remote_path_from_transport(new_transport),
-        )
+        # Cloning escapes "+" in the path, the initial URL keeps it as given.
+        for base in ["bzr+http://host/path", "bzr+http://host/a+b/path"]:
+            with self.subTest(base=base):
+                base_transport = remote.RemoteHTTPTransport(base)
+                new_transport = base_transport.clone("child_dir")
+                self.assertEqual(
+                    base_transport._http_transport, new_transport._http_transport
+                )
+                self.assertEqual(b"child_dir/foo", new_transport._remote_path("foo"))
+                self.assertEqual(
+                    b"child_dir/",
+                    new_transport._client.remote_path_from_transport(new_transport),
+                )
 
     def test_remote_path_unnormal_base(self):
         # If the transport's base isn't normalised, the _remote_path should

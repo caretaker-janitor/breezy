@@ -579,10 +579,10 @@ class RemoteHTTPTransport(RemoteTransport):
         """After connecting, HTTP Transport only deals in relative URLs."""
         # Adjust the relpath based on which URL this smart transport is
         # connected to.
-        http_base = urlutils.normalize_url(self.get_smart_medium().base)
-        url = urlutils.join(self.base[len("bzr+") :], relpath)
-        url = urlutils.normalize_url(url)
-        return urlutils.relative_url(http_base, url).encode("utf-8")
+        # The medium's base keeps characters such as "+" as given, clones escape them.
+        http_base = urlutils.unquote(self.get_smart_medium().base)
+        url = urlutils.unquote(urlutils.join(self.base[len("bzr+") :], relpath))
+        return urlutils.escape(urlutils.relative_url(http_base, url)).encode("utf-8")
 
     def clone(self, relative_url):
         """Make a new RemoteHTTPTransport related to me.

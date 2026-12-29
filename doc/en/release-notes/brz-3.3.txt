@@ -1125,6 +1125,10 @@ brz 3.3.27
    parent directory, or a file write such as the backup in ``brz upgrade``,
    no longer ends in an internal error. (#2194494, Zainab Mehmut)
 
+ * ``brz push`` of a new branch over ``bzr+http`` or ``bzr+https`` no
+   longer fails with "Not a branch" when the server's root URL holds
+   ``+``. (#2194492, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

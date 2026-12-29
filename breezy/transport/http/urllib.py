@@ -2598,8 +2598,10 @@ class SmartClientHTTPMedium(medium.SmartClientMedium):
         transport_base = transport.base
         if transport_base.startswith("bzr+"):
             transport_base = transport_base[4:]
-        rel_url = urlutils.relative_url(self.base, transport_base)
-        return urlutils.unquote(rel_url)
+        # self.base keeps characters such as "+" as given, clones escape them.
+        return urlutils.relative_url(
+            urlutils.unquote(self.base), urlutils.unquote(transport_base)
+        )
 
     def send_http_smart_request(self, bytes):
         try:
