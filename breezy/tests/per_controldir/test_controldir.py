@@ -1075,6 +1075,15 @@ class TestControlDir(TestCaseWithControlDir):
         self.assertEqual(direct_opened_dir._format, opened_dir._format)
         self.assertIsInstance(opened_dir, controldir.ControlDir)
 
+    def test_format_initialize_on_transport_missing_parent(self):
+        if not self.bzrdir_format.is_initializable():
+            raise TestNotApplicable("format is not initializable")
+        t = self.get_transport("missing/dir")
+        e = self.assertRaises(
+            transport.NoSuchFile, self.bzrdir_format.initialize_on_transport, t
+        )
+        self.assertIsInstance(e.path, str)
+
     def test_format_initialize_on_transport_ex(self):
         t = self.get_transport("dir")
         self.assertInitializeEx(t)

@@ -244,7 +244,10 @@ class TransportTests(TestTransportImplementation):
         t.put_bytes("a", b"new text for a\n")
         self.check_transport_contents(b"new text for a\n", t, "a")
 
-        self.assertRaises(NoSuchFile, t.put_bytes, "path/doesnt/exist/c", b"contents")
+        e = self.assertRaises(
+            NoSuchFile, t.put_bytes, "path/doesnt/exist/c", b"contents"
+        )
+        self.assertIsInstance(e.path, str)
 
     def test_put_bytes_non_atomic(self):
         t = self.get_transport()
@@ -270,9 +273,10 @@ class TransportTests(TestTransportImplementation):
         self.check_transport_contents(b"contents for\nd\n", t, "d")
         self.check_transport_contents(b"", t, "a")
 
-        self.assertRaises(
+        e = self.assertRaises(
             NoSuchFile, t.put_bytes_non_atomic, "no/such/path", b"contents\n"
         )
+        self.assertIsInstance(e.path, str)
         # Now test the create_parent flag
         self.assertRaises(NoSuchFile, t.put_bytes_non_atomic, "dir/a", b"contents\n")
         self.assertFalse(t.has("dir/a"))
@@ -709,7 +713,8 @@ class TransportTests(TestTransportImplementation):
         )
 
         # a file with no parent should fail..
-        self.assertRaises(NoSuchFile, t.append_bytes, "missing/path", b"content")
+        e = self.assertRaises(NoSuchFile, t.append_bytes, "missing/path", b"content")
+        self.assertIsInstance(e.path, str)
 
     def test_append_file_mode(self):
         """Check that append accepts a mode parameter."""

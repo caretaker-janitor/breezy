@@ -1121,6 +1121,10 @@ brz 3.3.27
  * Add ``HookPoint.clear``, which uninstalls all callbacks of a hook.
    (Jelmer Vernooĳ)
 
+ * Over the smart protocol, creating a control directory or writing a file
+   in a missing directory now raises ``NoSuchFile`` with a str path, not
+   bytes. (#2194464, Zainab Mehmut)
+
 brz 3.3.26
 ##########
 

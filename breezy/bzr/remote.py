@@ -191,7 +191,7 @@ class RemoteBzrDirFormat(_mod_bzrdir.BzrDirMetaFormat1):
         try:
             response = client.call(b"BzrDirFormat.initialize", path)
         except errors.ErrorFromSmartServer as err:
-            _translate_error(err, path=path)
+            _translate_error(err, path=path.decode("utf-8"))
         if response[0] != b"ok":
             raise errors.SmartProtocolError(
                 "unexpected response code {}".format(response)
